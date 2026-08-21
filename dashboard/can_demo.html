@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CAN Intrusion Detection - Procedural Model Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #05060a;
+      color: #dbe7f7;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #ff4800;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(255, 72, 0, 0.5);
+    }
+    .subtitle {
+      color: #9aa4b2;
+      margin-bottom: 30px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: rgba(0, 10, 20, 0.6);
+      border: 1px solid rgba(255, 72, 72, 0.12);
+      border-radius: 10px;
+      padding: 20px;
+      backdrop-filter: blur(6px);
+    }
+    .card h2 {
+      color: #00ffd5;
+      margin-bottom: 15px;
+      font-size: 1.2rem;
+    }
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .stat:last-child {
+      border-bottom: none;
+    }
+    .stat-label {
+      color: #9aa4b2;
+    }
+    .stat-value {
+      color: #dbe7f7;
+      font-weight: bold;
+    }
+    .threat-high { color: #ff3b3b; }
+    .threat-medium { color: #ffd500; }
+    .threat-low { color: #00ffd5; }
+    button {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #00ffd5;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 5px;
+      transition: all 0.3s;
+    }
+    button:hover {
+      background: rgba(0, 255, 213, 0.1);
+      border-color: #00ffd5;
+    }
+    button.active {
+      background: rgba(255, 72, 0, 0.2);
+      border-color: #ff4800;
+      color: #ff4800;
+    }
+    .log {
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+    }
+    .log-entry {
+      padding: 5px;
+      margin: 2px 0;
+      border-left: 2px solid transparent;
+    }
+    .log-entry.anomaly {
+      border-left-color: #ff3b3b;
+      background: rgba(255, 59, 59, 0.1);
+    }
+    .log-entry.attack {
+      border-left-color: #ff4800;
+      background: rgba(255, 72, 0, 0.15);
+    }
+    .threat-meter {
+      width: 100%;
+      height: 30px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 15px;
+      overflow: hidden;
+      margin: 10px 0;
+      position: relative;
+    }
+    .threat-fill {
+      height: 100%;
+      transition: width 0.3s, background 0.3s;
+      background: linear-gradient(90deg, #00ffd5, #ffd500, #ff3b3b);
+    }
+    .threat-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-weight: bold;
+      text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CAN Bus Intrusion Detection System</h1>
+    <p class="subtitle">Procedural model for detecting anomalies in Controller Area Network traffic</p>
+
+    <div style="margin-bottom: 20px;">
+      <button id="startBtn">Start Simulation</button>
+      <button id="stopBtn">Stop Simulation</button>
+      <button id="attackBtn">Inject Attack</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>System Status</h2>
+        <div class="stat">
+          <span class="stat-label">Status:</span>
+          <span class="stat-value" id="status">Stopped</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Learning Mode:</span>
+          <span class="stat-value" id="learningMode">Yes</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Learning Progress:</span>
+          <span class="stat-value" id="learningProgress">0%</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Tracked CAN IDs:</span>
+          <span class="stat-value" id="trackedIDs">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Threat Level</h2>
+        <div class="threat-meter">
+          <div class="threat-fill" id="threatFill" style="width: 0%"></div>
+          <div class="threat-text" id="threatText">0%</div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Level:</span>
+          <span class="stat-value" id="threatLevel">Low</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Message Statistics</h2>
+        <div class="stat">
+          <span class="stat-label">Total Messages:</span>
+          <span class="stat-value" id="totalMessages">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Anomalies Detected:</span>
+          <span class="stat-value threat-high" id="anomalies">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Anomaly Rate:</span>
+          <span class="stat-value" id="anomalyRate">0%</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Messages/sec:</span>
+          <span class="stat-value" id="msgRate">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Anomalies</h2>
+        <div id="recentAnomalies" class="log">
+          <div style="color: #9aa4b2; padding: 10px;">No anomalies detected yet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+      <h2>Message Log</h2>
+      <div id="messageLog" class="log"></div>
+    </div>
+  </div>
+
+  <script src="can_intrusion_detector.js"></script>
+  <script src="can_simulator.js"></script>
+  <script>
+    // Initialize detector and simulator
+    const detector = new CANIntrusionDetector({
+      learningPeriod: 500,
+      updateInterval: 100
+    });
+
+    const simulator = new CANSimulator(detector);
+    simulator.config.attackProbability = 0.1; // 10% chance of attack
+
+    // UI elements
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const attackBtn = document.getElementById('attackBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusEl = document.getElementById('status');
+    const learningModeEl = document.getElementById('learningMode');
+    const learningProgressEl = document.getElementById('learningProgress');
+    const trackedIDsEl = document.getElementById('trackedIDs');
+    const threatFillEl = document.getElementById('threatFill');
+    const threatTextEl = document.getElementById('threatText');
+    const threatLevelEl = document.getElementById('threatLevel');
+    const totalMessagesEl = document.getElementById('totalMessages');
+    const anomaliesEl = document.getElementById('anomalies');
+    const anomalyRateEl = document.getElementById('anomalyRate');
+    const msgRateEl = document.getElementById('msgRate');
+    const recentAnomaliesEl = document.getElementById('recentAnomalies');
+    const messageLogEl = document.getElementById('messageLog');
+
+    let messageCount = 0;
+    let lastUpdate = Date.now();
+
+    // Update UI
+    function updateUI() {
+      const stats = detector.getStats();
+      
+      // Status
+      statusEl.textContent = simulator.isRunning ? 'Running' : 'Stopped';
+      learningModeEl.textContent = stats.learningMode ? 'Yes' : 'No';
+      learningProgressEl.textContent = Math.round(stats.learningProgress * 100) + '%';
+      trackedIDsEl.textContent = stats.trackedIDs;
+
+      // Threat level
+      const threat = Math.round(stats.threatLevel * 100);
+      threatFillEl.style.width = threat + '%';
+      threatTextEl.textContent = threat + '%';
+      
+      if (threat < 33) {
+        threatLevelEl.textContent = 'Low';
+        threatLevelEl.className = 'stat-value threat-low';
+      } else if (threat < 66) {
+        threatLevelEl.textContent = 'Medium';
+        threatLevelEl.className = 'stat-value threat-medium';
+      } else {
+        threatLevelEl.textContent = 'High';
+        threatLevelEl.className = 'stat-value threat-high';
+      }
+
+      // Statistics
+      totalMessagesEl.textContent = stats.totalMessages.toLocaleString();
+      anomaliesEl.textContent = stats.anomaliesDetected;
+      const rate = stats.totalMessages > 0 
+        ? (stats.anomaliesDetected / stats.totalMessages * 100).toFixed(2)
+        : 0;
+      anomalyRateEl.textContent = rate + '%';
+
+      // Message rate
+      const now = Date.now();
+      const elapsed = (now - lastUpdate) / 1000;
+      if (elapsed > 0) {
+        const rate = messageCount / elapsed;
+        msgRateEl.textContent = rate.toFixed(1);
+        messageCount = 0;
+        lastUpdate = now;
+      }
+
+      // Recent anomalies
+      if (stats.recentAnomalies.length > 0) {
+        recentAnomaliesEl.innerHTML = '';
+        stats.recentAnomalies.slice().reverse().forEach(anomaly => {
+          const div = document.createElement('div');
+          div.className = 'log-entry anomaly';
+          const time = new Date(anomaly.timestamp).toLocaleTimeString();
+          div.textContent = `${time} - Threat: ${Math.round(anomaly.threatLevel * 100)}% - ${anomaly.anomalies[0]?.message || 'Anomaly detected'}`;
+          recentAnomaliesEl.appendChild(div);
+        });
+      }
+    }
+
+    // Message handler
+    simulator.onMessage = (message, isAttack, result) => {
+      messageCount++;
+      
+      // Add to log
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry' + (isAttack ? ' attack' : '') + (result?.anomaly ? ' anomaly' : '');
+      const time = new Date(message.timestamp).toLocaleTimeString();
+      const idHex = '0x' + message.id.toString(16).toUpperCase().padStart(3, '0');
+      logEntry.textContent = `${time} - ID: ${idHex} - Data: ${message.hex}${isAttack ? ' [ATTACK]' : ''}${result?.anomaly ? ' [ANOMALY]' : ''}`;
+      messageLogEl.insertBefore(logEntry, messageLogEl.firstChild);
+      
+      // Keep log limited
+      while (messageLogEl.children.length > 100) {
+        messageLogEl.removeChild(messageLogEl.lastChild);
+      }
+    };
+
+    simulator.onAttack = (message, attackType, result) => {
+      console.log('Attack detected:', attackType, result);
+    };
+
+    // Button handlers
+    startBtn.addEventListener('click', () => {
+      simulator.start();
+      startBtn.classList.add('active');
+      stopBtn.classList.remove('active');
+    });
+
+    stopBtn.addEventListener('click', () => {
+      simulator.stop();
+      startBtn.classList.remove('active');
+      stopBtn.classList.add('active');
+    });
+
+    attackBtn.addEventListener('click', () => {
+      const attackTypes = ['flooding', 'spoofing', 'replay', 'dos'];
+      const attackType = attackTypes[Math.floor(Math.random() * attackTypes.length)];
+      const messages = detector.generateAttack(attackType);
+      
+      messages.forEach(msg => {
+        const result = detector.processMessage(msg);
+        simulator.onMessage(msg, true, result);
+        if (result.anomaly) {
+          simulator.onAttack(msg, attackType, result);
+        }
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      simulator.stop();
+      detector.reset();
+      messageLogEl.innerHTML = '';
+      recentAnomaliesEl.innerHTML = '<div style="color: #9aa4b2; padding: 10px;">No anomalies detected yet</div>';
+      messageCount = 0;
+      lastUpdate = Date.now();
+      startBtn.classList.remove('active');
+      stopBtn.classList.remove('active');
+      updateUI();
+    });
+
+    // Update UI periodically
+    setInterval(updateUI, 500);
+
+    // Initial update
+    updateUI();
+  </script>
+</body>
+</html>
+

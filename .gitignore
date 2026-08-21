@@ -1,0 +1,33 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pkl
+*.joblib
+
+# IDEs
+.idea/
+.vscode/
+
+# Node
+node_modules/
+
+# Large data files
+archive.zip
+archive/DoS_dataset.csv
+archive/Fuzzy_dataset.csv
+archive/RPM_dataset.csv
+archive/gear_dataset.csv
+archive/normal_run_data.txt
+
+# Large binary/media files
+*.mp4
+*.glb
+*.gltf
+
+# ML models
+models/
+
+# OS files
+Thumbs.db
+.DS_Store

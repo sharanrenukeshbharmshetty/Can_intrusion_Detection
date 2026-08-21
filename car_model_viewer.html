@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>3D Car Viewer — Large Model (Fixed Spin)</title>
+  <style>
+    html,body{height:100%;margin:0;background:#05060a;color:#dbe7f7;font-family:sans-serif}
+    .viewer-container{position:relative;width:100vw;height:100vh;overflow:hidden}
+    canvas{display:block;width:100%;height:100%}
+    .controls-panel{position:absolute;left:18px;top:18px;z-index:30;padding:12px;border-radius:10px;background:rgba(0,10,20,0.75);backdrop-filter:blur(6px);min-width:240px;border:1px solid rgba(255,72,72,0.12)}
+    .controls-panel button{display:block;width:100%;margin-top:8px;padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.08);color:#00ffd5;cursor:pointer}
+    .status{position:absolute;left:18px;bottom:18px;padding:10px;border-radius:8px;background:rgba(0,10,20,0.7);border:1px solid rgba(255,72,72,0.12);z-index:30}
+    .loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;color:#ff4800;display:none}
+    .error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;background:rgba(255,0,72,0.12);padding:14px;border-radius:8px;display:none}
+    .hint { position:absolute; right:18px; top:18px; color:#9aa4b2; font-size:0.85rem; background: rgba(0,0,0,0.35); padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,0.03); z-index:30; }
+  </style>
+</head>
+<body>
+  <div class="viewer-container">
+    <canvas id="carCanvas"></canvas>
+
+    <div class="controls-panel">
+      <strong style="color:#ff4800">CAR MODEL VIEWER</strong>
+
+      <button id="btnLoadSpecific">Load Concept Car (GLB)</button>
+      <button id="btnLoadFile">Load From File...</button>
+      <input id="modelFile" type="file" accept=".glb,.gltf" style="display:none" />
+      <button id="btnProcedural">Load Procedural Car</button>
+      <button id="btnReset">Reset Camera</button>
+      <button id="btnWire">Toggle Wireframe</button>
+
+      <hr style="border:none;margin:8px 0;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <button id="btnSpinToggle">Spin: ON</button>
+      <button id="btnHoverToggle">Pause-on-Hover: OFF</button>
+      <label style="display:block;margin-top:8px;color:#9aa4b2;font-size:0.9rem">
+        Speed: <input id="spinSpeed" type="range" min="0" max="0.03" step="0.001" value="0.005" style="width:100%">
+      </label>
+    </div>
+
+    <div class="status" id="statusPanel">
+      Model: <span id="modelStatus">Not loaded</span><br/>
+      Vertices: <span id="verticesStatus">--</span><br/>
+      FPS: <span id="fpsStatus">--</span>
+    </div>
+
+    <div class="loading" id="loadingPanel">LOADING MODEL...</div>
+    <div class="error" id="errorPanel"></div>
+
+    <div class="hint">Press <strong>P</strong> to toggle Pause-on-Hover. Use Spin button to toggle spin.</div>
+  </div>
+
+  <!-- Three.js & GLTFLoader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+  // ---------- Globals ----------
+  let scene, camera, renderer, carModel = null;
+  let lastTime = performance.now();
+  const fpsEl = document.getElementById('fpsStatus');
+
+  // Spin state
+  let rotationEnabled = true;      // master spin switch
+  let pauseOnHover = false;        // when true, hovering pauses
+  let isHoveringCanvas = false;
+  let rotationSpeed = parseFloat(document.getElementById('spinSpeed').value) || 0.005;
+
+  // Small debug flag (shows simple console messages)
+  const DEBUG_SPIN = false;
+
+  // ---------- Init scene ----------
+  function initScene() {
+    const canvas = document.getElementById('carCanvas');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05060a);
+
+    const container = canvas.parentElement;
+    camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 2000);
+    camera.position.set(0,2,12); // a bit further initially
+    camera.lookAt(0,0,0);
+
+    renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true, alpha: true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+
+    // lights only — grid removed
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.2);
+    dir.position.set(5, 10, 8);
+    dir.castShadow = true;
+    scene.add(dir);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.45);
+    fill.position.set(-5, 4, -6);
+    scene.add(fill);
+
+    // hover detection (for pause-on-hover)
+    canvas.addEventListener('mouseenter', () => { isHoveringCanvas = true; });
+    canvas.addEventListener('mouseleave', () => { isHoveringCanvas = false; });
+
+    // spin speed slider
+    document.getElementById('spinSpeed').addEventListener('input', e => {
+      rotationSpeed = parseFloat(e.target.value);
+      if (DEBUG_SPIN) console.log('rotationSpeed =', rotationSpeed);
+    });
+
+    // P key toggles pause-on-hover
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'p' || e.key === 'P') {
+        pauseOnHover = !pauseOnHover;
+        updateHoverButton();
+        if (DEBUG_SPIN) console.log('pauseOnHover =', pauseOnHover);
+      }
+    });
+
+    window.addEventListener('resize', onWindowResize);
+    animate();
+  }
+
+  function onWindowResize() {
+    const container = document.querySelector('.viewer-container');
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  }
+
+  // ---------- Animation loop (guaranteed spin when enabled) ----------
+  function animate() {
+    requestAnimationFrame(animate);
+
+    // Basic logic: spin if rotationEnabled is true.
+    // If pause-on-hover is enabled AND mouse is over canvas, pause.
+    const shouldRotate = rotationEnabled && !(pauseOnHover && isHoveringCanvas);
+
+    if (carModel && shouldRotate) {
+      // rotate model group (Y axis)
+      carModel.rotation.y += rotationSpeed;
+      // wrap to keep numbers small
+      if (carModel.rotation.y > Math.PI * 2) carModel.rotation.y -= Math.PI * 2;
+    }
+
+    // fps counter
+    const now = performance.now();
+    const dt = now - lastTime;
+    const fps = Math.round(1000 / (dt || 1));
+    lastTime = now;
+    fpsEl.textContent = fps;
+
+    renderer.render(scene, camera);
+  }
+
+  // ---------- Mesh extraction (removes empties/helpers/lines) ----------
+  function extractOnlyMeshes(root, minVolume = 1e-5) {
+    const group = new THREE.Group();
+    root.updateMatrixWorld(true);
+    root.traverse(node => {
+      if (node.isMesh) {
+        const geom = node.geometry;
+        if (!geom) return;
+        const clone = node.clone(true);
+        clone.applyMatrix4(node.matrixWorld);
+        clone.matrixAutoUpdate = false;
+        clone.geometry.computeBoundingBox();
+        const bb = clone.geometry.boundingBox;
+        if (!bb) return;
+        const size = new THREE.Vector3();
+        size.subVectors(bb.max, bb.min);
+        const volume = size.x * size.y * size.z;
+        if (volume < minVolume) return; // skip tiny helpers/lines
+        if (!clone.material) clone.material = new THREE.MeshStandardMaterial({color:0x888888});
+        clone.castShadow = true;
+        clone.receiveShadow = true;
+        group.add(clone);
+      }
+    });
+    return group;
+  }
+
+  // ---------- Loader: clean, scale up, center, and frame camera ----------
+  function loadCarModel(file) {
+    const loader = new THREE.GLTFLoader();
+    const loadingPanel = document.getElementById('loadingPanel');
+    const errorPanel = document.getElementById('errorPanel');
+    const statusModel = document.getElementById('modelStatus');
+    const vertsEl = document.getElementById('verticesStatus');
+
+    loadingPanel.style.display = 'block';
+    errorPanel.style.display = 'none';
+    statusModel.textContent = 'Loading...';
+
+    loader.load(file, gltf => {
+      // cleanup previous
+      if (carModel) {
+        scene.remove(carModel);
+        carModel.traverse(c => { if (c.geometry) c.geometry.dispose && c.geometry.dispose(); });
+        carModel = null;
+      }
+
+      // keep only meshes (drop empties/helpers/lines)
+      const onlyMeshes = extractOnlyMeshes(gltf.scene, 1e-5);
+      if (onlyMeshes.children.length === 0) {
+        loadingPanel.style.display = 'none';
+        errorPanel.style.display = 'block';
+        errorPanel.innerHTML = '<strong>No visible mesh found in GLB.</strong>';
+        statusModel.textContent = 'Load failed';
+        return;
+      }
+
+      // Add to scene
+      carModel = onlyMeshes;
+      scene.add(carModel);
+
+      // Scale up (make bigger) and center on ground
+      const bbox = new THREE.Box3().setFromObject(carModel);
+      const size = bbox.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
+
+      // Bigger target size so model fills view
+      const targetSize = 18.0;
+      const scale = targetSize / maxDim;
+      carModel.scale.setScalar(scale);
+
+      // Recenter after scaling; sit on Y=0
+      const bbox2 = new THREE.Box3().setFromObject(carModel);
+      const center2 = bbox2.getCenter(new THREE.Vector3());
+      const minY = bbox2.min.y;
+      carModel.position.set(-center2.x, -minY, -center2.z);
+
+      // Camera framing (keeps car visible)
+      // Use computed bbox2 size to set camera distance dynamically
+      const size2 = bbox2.getSize(new THREE.Vector3());
+      const maxCarDimXZ = Math.max(size2.x, size2.z, targetSize);
+      const fov = camera.fov * (Math.PI / 180);
+      const distance = (maxCarDimXZ / 2) / Math.tan(fov / 2) * 1.1; // small margin
+      camera.position.set(0, Math.max(size2.y * 0.6, 1.5), distance + Math.max(size2.y, 0.5));
+      camera.lookAt(0, size2.y * 0.1, 0);
+      camera.updateProjectionMatrix();
+
+      // Count vertices
+      let verts = 0;
+      carModel.traverse(c => {
+        if (c.isMesh && c.geometry?.attributes?.position) verts += c.geometry.attributes.position.count;
+      });
+
+      statusModel.textContent = 'Concept Car Loaded';
+      vertsEl.textContent = verts.toLocaleString();
+      loadingPanel.style.display = 'none';
+
+      // ensure spin ON after load
+      rotationEnabled = true;
+      updateSpinButton();
+      if (DEBUG_SPIN) console.log('Model loaded — rotationEnabled=', rotationEnabled);
+    },
+    undefined,
+    err => {
+      loadingPanel.style.display = 'none';
+      errorPanel.style.display = 'block';
+      errorPanel.innerHTML = '<strong>Failed to load model.</strong><br/>' + (err?.message || err);
+      document.getElementById('modelStatus').textContent = 'Load failed';
+    });
+  }
+
+  // ---------- Procedural fallback (keeps simple demo) ----------
+  function createProceduralCar(){
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({color:0xff6600, metalness:0.1, roughness:0.3});
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4,1.2,1.8), bodyMat); body.position.y = 0.8; group.add(body);
+    const wheelMat = new THREE.MeshStandardMaterial({color:0x111111});
+    const wheelGeo = new THREE.CylinderGeometry(0.35,0.35,0.4,24);
+    const w1 = new THREE.Mesh(wheelGeo, wheelMat); w1.rotation.z = Math.PI/2; w1.position.set(-1.1,0.35,0.9); group.add(w1);
+    const w2 = w1.clone(); w2.position.set(1.1,0.35,0.9); group.add(w2);
+    const w3 = w1.clone(); w3.position.set(-1.1,0.35,-0.9); group.add(w3);
+    const w4 = w1.clone(); w4.position.set(1.1,0.35,-0.9); group.add(w4);
+    return group;
+  }
+
+  // ---------- UI wiring ----------
+  document.getElementById('btnLoadSpecific').addEventListener('click', ()=> loadCarModel('free_concept_car_004_-_public_domain_cc0.glb'));
+  document.getElementById('btnLoadFile').addEventListener('click', ()=> document.getElementById('modelFile').click());
+  document.getElementById('modelFile').addEventListener('change', ev=>{
+    const f = ev.target.files?.[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => loadCarModel(e.target.result);
+    reader.readAsDataURL(f);
+  });
+  document.getElementById('btnProcedural').addEventListener('click', ()=> {
+    if (carModel) { scene.remove(carModel); carModel = null; }
+    carModel = createProceduralCar(); scene.add(carModel);
+  });
+  document.getElementById('btnReset').addEventListener('click', ()=> {
+    camera.position.set(0,2,12); camera.lookAt(0,0,0); camera.updateProjectionMatrix();
+  });
+  document.getElementById('btnWire').addEventListener('click', ()=> {
+    if (!carModel) return;
+    carModel.traverse(c => { if (c.isMesh && c.material) c.material.wireframe = !c.material.wireframe; });
+  });
+
+  const btnSpin = document.getElementById('btnSpinToggle');
+  const btnHover = document.getElementById('btnHoverToggle');
+  btnSpin.addEventListener('click', ()=> { rotationEnabled = !rotationEnabled; updateSpinButton(); if (DEBUG_SPIN) console.log('rotationEnabled=', rotationEnabled); });
+  btnHover.addEventListener('click', ()=> { pauseOnHover = !pauseOnHover; updateHoverButton(); if (DEBUG_SPIN) console.log('pauseOnHover=', pauseOnHover); });
+
+  function updateSpinButton(){ btnSpin.textContent = 'Spin: ' + (rotationEnabled ? 'ON' : 'OFF'); }
+  function updateHoverButton(){ btnHover.textContent = 'Pause-on-Hover: ' + (pauseOnHover ? 'ON' : 'OFF'); }
+
+  // ---------- Start ----------
+  initScene();
+  // attempt to autoload the GLB (also works with Load From File)
+  setTimeout(()=> loadCarModel('free_concept_car_004_-_public_domain_cc0.glb'), 500);
+  </script>
+</body>
+</html>

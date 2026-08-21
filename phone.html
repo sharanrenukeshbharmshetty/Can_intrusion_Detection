@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CAN-IDS Phone Control</title>
+  <meta name="description" content="CyberTruck CAN-IDS Mobile Control Interface">
+  <meta name="theme-color" content="#060a14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #060a14;
+      --bg2:     #0c1120;
+      --bg3:     #111827;
+      --cyan:    #00d4ff;
+      --green:   #10b981;
+      --red:     #ef4444;
+      --amber:   #f59e0b;
+      --purple:  #8b5cf6;
+      --pink:    #ec4899;
+      --txt:     #e8ecf4;
+      --txt2:    #7b8ca8;
+      --txt3:    #4b5c78;
+      --border:  rgba(255,255,255,0.08);
+      --r:       12px;
+    }
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--txt);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    /* ── App Layout ── */
+    .app {
+      display: flex; flex-direction: column;
+      height: 100dvh; width: 100%;
+      max-width: 480px; margin: 0 auto;
+    }
+
+    /* ── Top Header ── */
+    .header {
+      flex-shrink: 0;
+      background: rgba(12,17,32,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      padding: 12px 16px 10px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .brand-text { line-height: 1.2; }
+    .brand-text h1 { font-size: 14px; font-weight: 800; color: var(--cyan); letter-spacing: 1px; }
+    .brand-text p { font-size: 10px; color: var(--txt3); }
+
+    /* ── Connection Status ── */
+    .conn-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 20px;
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.25);
+      font-size: 10px; font-weight: 700;
+      color: var(--red); transition: all 0.4s ease;
+    }
+    .conn-pill.connected {
+      background: rgba(16,185,129,0.15);
+      border-color: rgba(16,185,129,0.25);
+      color: var(--green);
+    }
+    .conn-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: currentColor; flex-shrink: 0;
+      animation: blink 1.4s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    /* ── Threat Bar ── */
+    .threat-bar-wrap {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .threat-label { font-size: 10px; color: var(--txt2); white-space: nowrap; font-weight: 600; }
+    .threat-track {
+      flex: 1; height: 6px; border-radius: 3px;
+      background: rgba(255,255,255,0.06); overflow: hidden;
+    }
+    .threat-fill {
+      height: 100%; border-radius: 3px;
+      background: var(--green);
+      transition: width 0.8s ease, background 0.5s ease;
+      width: 0%;
+    }
+    .threat-pct {
+      font-size: 11px; font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--green); min-width: 32px; text-align: right;
+      transition: color 0.5s ease;
+    }
+
+    /* ── EMERGENCY STOP BUTTON ── */
+    .stop-zone {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      background: rgba(239,68,68,0.04);
+      border-bottom: 1px solid rgba(239,68,68,0.12);
+    }
+    .stop-btn {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 2px solid rgba(239,68,68,0.4);
+      border-radius: var(--r);
+      color: #fff; font-size: 17px; font-weight: 900;
+      letter-spacing: 2px; text-transform: uppercase;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; transition: all 0.2s ease;
+      box-shadow: 0 0 24px rgba(239,68,68,0.25), inset 0 1px 0 rgba(255,255,255,0.1);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stop-btn:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 40px rgba(239,68,68,0.5);
+    }
+    .stop-btn .stop-icon { font-size: 22px; }
+    .stop-note { text-align: center; font-size: 10px; color: var(--txt3); margin-top: 5px; }
+
+    /* ── Quick Actions ── */
+    .quick-actions {
+      flex-shrink: 0;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .qa-btn {
+      padding: 10px 6px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .qa-btn:active { transform: scale(0.95); }
+    .qa-btn.qa-green { border-color: rgba(16,185,129,0.25); }
+    .qa-btn.qa-green:active { background: rgba(16,185,129,0.12); }
+    .qa-btn.qa-amber { border-color: rgba(245,158,11,0.25); }
+    .qa-btn.qa-amber:active { background: rgba(245,158,11,0.12); }
+    .qa-btn.qa-cyan { border-color: rgba(0,212,255,0.25); }
+    .qa-btn.qa-cyan:active { background: rgba(0,212,255,0.12); }
+    .qa-icon { font-size: 20px; }
+    .qa-label { font-size: 9px; font-weight: 700; color: var(--txt2); text-transform: uppercase; letter-spacing: 0.5px; text-align: center; }
+
+    /* ── Alert Feed ── */
+    .alerts-section {
+      flex-shrink: 0;
+      padding: 8px 16px 4px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .alerts-title { font-size: 10px; font-weight: 700; color: var(--txt2); text-transform: uppercase; letter-spacing: 1px; }
+    .alerts-toggle {
+      font-size: 10px; color: var(--cyan); background: none; border: none;
+      cursor: pointer; font-weight: 600;
+    }
+    .alert-feed {
+      flex-shrink: 0;
+      max-height: 90px; overflow-y: auto;
+      padding: 0 16px 6px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .alert-item {
+      padding: 6px 10px; border-radius: 8px;
+      border-left: 3px solid var(--red);
+      background: rgba(239,68,68,0.06);
+      font-size: 11px; color: var(--txt);
+      animation: slideIn 0.3s ease;
+    }
+    .alert-item.warn { border-color: var(--amber); background: rgba(245,158,11,0.06); }
+    .alert-item.info { border-color: var(--cyan); background: rgba(0,212,255,0.06); }
+    .alert-time { font-size: 9px; color: var(--txt3); font-family: 'JetBrains Mono', monospace; margin-right: 6px; }
+    @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── Chat ── */
+    .chat-wrap {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 12px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .msg {
+      display: flex; flex-direction: column;
+      max-width: 85%; animation: msgIn 0.25s ease;
+    }
+    @keyframes msgIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.bot  { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 10px 14px; border-radius: 16px;
+      font-size: 13px; line-height: 1.55; white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user .msg-bubble {
+      background: linear-gradient(135deg, #0099cc, var(--cyan));
+      color: #fff; border-bottom-right-radius: 4px;
+    }
+    .msg.bot .msg-bubble {
+      background: var(--bg2); border: 1px solid var(--border);
+      color: var(--txt); border-bottom-left-radius: 4px;
+    }
+    .msg.bot .msg-bubble.success { border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.06); }
+    .msg.bot .msg-bubble.danger  { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); }
+    .msg.bot .msg-bubble.warning { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.06); }
+    .msg.bot .msg-bubble.error   { border-color: rgba(239,68,68,0.2); }
+    .msg.bot .msg-bubble.info    { border-color: rgba(0,212,255,0.2); }
+    .msg-time { font-size: 10px; color: var(--txt3); margin-top: 3px; padding: 0 4px; }
+
+    /* Bot avatar */
+    .bot-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0; margin-bottom: 4px;
+    }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex; align-items: center; gap: 4px;
+      padding: 10px 14px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 16px; border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--txt3); animation: typingPulse 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingPulse { 0%,60%,100% { transform:translateY(0); opacity:0.4; } 30% { transform:translateY(-6px); opacity:1; } }
+
+    /* Markdown-like bold inside bubbles */
+    .msg-bubble b { color: var(--cyan); font-weight: 700; }
+    .msg-bubble code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 4px; }
+
+    /* ── Input Bar ── */
+    .input-bar {
+      flex-shrink: 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 12px;
+      display: flex; align-items: flex-end; gap: 10px;
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+    .input-box {
+      flex: 1; min-height: 40px; max-height: 100px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 20px; padding: 9px 16px;
+      color: var(--txt); font-size: 14px; font-family: inherit;
+      resize: none; outline: none; line-height: 1.4;
+      transition: border-color 0.2s ease;
+    }
+    .input-box:focus { border-color: rgba(0,212,255,0.4); }
+    .input-box::placeholder { color: var(--txt3); }
+    .send-btn {
+      width: 40px; height: 40px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--cyan), #0099cc);
+      border-radius: 50%; border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0,212,255,0.25);
+    }
+    .send-btn:active { transform: scale(0.92); }
+    .send-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+    /* ── Simulator mode banner ── */
+    .sim-banner {
+      flex-shrink: 0;
+      background: rgba(245,158,11,0.08);
+      border-bottom: 1px solid rgba(245,158,11,0.15);
+      padding: 5px 16px;
+      font-size: 10px; color: var(--amber);
+      display: flex; align-items: center; gap: 6px;
+      font-weight: 700; letter-spacing: 0.5px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+    /* Stop confirmation overlay */
+    .confirm-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .confirm-overlay.active { opacity: 1; pointer-events: all; }
+    .confirm-card {
+      background: var(--bg2); border: 2px solid rgba(239,68,68,0.4);
+      border-radius: 20px; padding: 28px 24px; max-width: 320px; width: 100%;
+      text-align: center;
+    }
+    .confirm-card h2 { font-size: 20px; font-weight: 900; color: var(--red); margin-bottom: 8px; }
+    .confirm-card p  { font-size: 13px; color: var(--txt2); line-height: 1.6; margin-bottom: 20px; }
+    .confirm-actions { display: flex; gap: 10px; }
+    .confirm-yes {
+      flex: 1; padding: 14px; border-radius: 12px;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: none; color: #fff; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .confirm-yes:active { transform: scale(0.97); }
+    .confirm-no {
+      flex: 1; padding: 14px; border-radius: 12px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      color: var(--txt2); font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .confirm-no:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div class="brand-text">
+          <h1>CAN-IDS Control</h1>
+          <p>Intrusion Detection · Mobile Interface</p>
+        </div>
+      </div>
+      <div class="conn-pill" id="connPill">
+        <div class="conn-dot"></div>
+        <span id="connLabel">OFFLINE</span>
+      </div>
+    </div>
+    <div class="threat-bar-wrap">
+      <span class="threat-label">THREAT</span>
+      <div class="threat-track">
+        <div class="threat-fill" id="threatFill"></div>
+      </div>
+      <span class="threat-pct" id="threatPct">0%</span>
+    </div>
+  </header>
+
+  <!-- Simulator Mode Banner -->
+  <div class="sim-banner">
+    ⚠️ SIMULATOR MODE — Commands affect simulation only. No real hardware.
+  </div>
+
+  <!-- Emergency Stop -->
+  <div class="stop-zone">
+    <button class="stop-btn" id="stopBtn" onclick="triggerEmergencyStop()">
+      <span class="stop-icon">⏹</span>
+      <span>EMERGENCY STOP</span>
+    </button>
+    <div class="stop-note">Sends CAN immobilizer signal · Requires confirmation</div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <button class="qa-btn qa-green" onclick="quickCmd('connect')">
+      <span class="qa-icon">🔗</span>
+      <span class="qa-label">Connect</span>
+    </button>
+    <button class="qa-btn qa-amber" onclick="quickCmd('stop hackers')">
+      <span class="qa-icon">🛡️</span>
+      <span class="qa-label">Stop Hackers</span>
+    </button>
+    <button class="qa-btn qa-cyan" onclick="quickCmd('status')">
+      <span class="qa-icon">📊</span>
+      <span class="qa-label">Status</span>
+    </button>
+  </div>
+
+  <!-- Alerts feed -->
+  <div class="alerts-section">
+    <span class="alerts-title">⚡ Live Alerts</span>
+    <button class="alerts-toggle" id="alertsToggle" onclick="toggleAlerts()">Mute</button>
+  </div>
+  <div class="alert-feed" id="alertFeed">
+    <div class="alert-item info">
+      <span class="alert-time">--:--:--</span>Waiting for IDS connection...
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-wrap" id="chatWrap">
+    <!-- Bot welcome added via JS -->
+  </div>
+
+  <!-- Input -->
+  <div class="input-bar">
+    <textarea
+      class="input-box"
+      id="inputBox"
+      placeholder="Type a command or message..."
+      rows="1"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+    ></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Confirmation Overlay -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-card">
+    <h2>⚠️ CONFIRM STOP</h2>
+    <p>This will inject an immobilizer command into the CAN bus simulator. This is a safety-critical action.</p>
+    <p style="font-size:11px;color:var(--txt3);margin-bottom:20px;margin-top:-12px">SIMULATOR MODE — No real hardware affected</p>
+    <div class="confirm-actions">
+      <button class="confirm-yes" onclick="confirmStop()">CONFIRM STOP</button>
+      <button class="confirm-no" onclick="cancelStop()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── CAN-IDS Phone Client ── */
+'use strict';
+
+const BRIDGE_URL   = `ws://${location.host}`;
+const RECONNECT_MS = 3000;
+const MAX_ALERTS   = 8;
+
+const $ = (s) => document.querySelector(s);
+
+let ws          = null;
+let connected   = false;
+let alertsMuted = false;
+let cmdIdCtr    = 0;
+let awaitingConfirm = false;
+
+// ── WebSocket Connection ──────────────────────────────────────
+function connect() {
+  try { ws = new WebSocket(BRIDGE_URL); }
+  catch(e) { scheduleReconnect(); return; }
+
+  ws.onopen = () => {
+    connected = true;
+    updateConnStatus(true);
+    // Register as a phone
+    send({ type: 'REGISTER', role: 'phone' });
+    addSystemMsg('🟢 Bridge connection established. Type **help** for commands.');
+  };
+
+  ws.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    handleServerMsg(msg);
+  };
+
+  ws.onclose = () => {
+    connected = false;
+    updateConnStatus(false);
+    addSystemMsg('🔴 Connection lost. Reconnecting...');
+    scheduleReconnect();
+  };
+
+  ws.onerror = () => {
+    connected = false;
+    updateConnStatus(false);
+  };
+}
+
+function scheduleReconnect() {
+  setTimeout(connect, RECONNECT_MS);
+}
+
+function send(msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(msg));
+  }
+}
+
+// ── Server Message Handler ────────────────────────────────────
+function handleServerMsg(msg) {
+  switch (msg.type) {
+    case 'WELCOME':
+      updateStatus(msg.status);
+      break;
+
+    case 'COMMAND_RESPONSE':
+      removeTyping();
+      if (msg.response) {
+        addBotMessage(msg.response.message, msg.response.type, msg.commandId);
+      }
+      break;
+
+    case 'ALERT':
+      if (!alertsMuted) {
+        addAlert(msg.title || 'IDS Alert', msg.body || '', msg.threat > 66 ? 'danger' : msg.threat > 33 ? 'warn' : 'info');
+        if (msg.threat > 80) {
+          flashScreen();
+          vibrateDevice([300, 100, 300]);
+        } else {
+          vibrateDevice([150]);
+        }
+      }
+      break;
+
+    case 'STATUS_UPDATE':
+      updateStatus(msg.payload);
+      break;
+
+    case 'DASHBOARD_CONNECTED':
+      addSystemMsg('📺 Main dashboard connected to bridge.');
+      break;
+
+    case 'ALERTS_TOGGLED':
+      alertsMuted = !msg.enabled;
+      $('#alertsToggle').textContent = alertsMuted ? 'Unmute' : 'Mute';
+      break;
+  }
+}
+
+// ── UI: Chat Messages ─────────────────────────────────────────
+function addBotMessage(text, type = 'default', cmdId) {
+  const wrap = $('#chatWrap');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  if (cmdId) div.dataset.cmdId = cmdId;
+
+  const formattedText = text
+    .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+    .replace(/`(.*?)`/g, '<code>$1</code>');
+
+  div.innerHTML = `
+    <div class="bot-avatar">🤖</div>
+    <div class="msg-bubble ${type}">${formattedText}</div>
+    <span class="msg-time">${now()}</span>
+  `;
+  wrap.appendChild(div);
+  scrollChat();
+}
+
+function addUserMessage(text) {
+  const wrap = $('#chatWrap');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-bubble">${escHtml(text)}</div>
+    <span class="msg-time">${now()}</span>
+  `;
+  wrap.appendChild(div);
+  scrollChat();
+}
+
+function addSystemMsg(text) {
+  addBotMessage(text, 'info');
+}
+
+function showTyping() {
+  const wrap = $('#chatWrap');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="bot-avatar">🤖</div>
+    <div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  `;
+  wrap.appendChild(div);
+  scrollChat();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingMsg');
+  if (el) el.remove();
+}
+
+function scrollChat() {
+  const wrap = $('#chatWrap');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+// ── UI: Alerts Feed ───────────────────────────────────────────
+function addAlert(title, body, type = 'danger') {
+  const feed = $('#alertFeed');
+  const item = document.createElement('div');
+  item.className = `alert-item ${type}`;
+  item.innerHTML = `<span class="alert-time">${now()}</span>${escHtml(title)}${body ? ': ' + escHtml(body) : ''}`;
+  feed.insertBefore(item, feed.firstChild);
+  // Trim old alerts
+  while (feed.children.length > MAX_ALERTS) feed.removeChild(feed.lastChild);
+}
+
+// ── UI: Threat Level ──────────────────────────────────────────
+function updateStatus(status) {
+  if (!status) return;
+  const pct = Math.round((status.threatLevel || 0) * 100);
+  const fill = $('#threatFill');
+  const pctEl = $('#threatPct');
+  if (fill) {
+    fill.style.width = pct + '%';
+    fill.style.background = pct < 33 ? 'var(--green)' : pct < 66 ? 'var(--amber)' : 'var(--red)';
+  }
+  if (pctEl) {
+    pctEl.textContent = pct + '%';
+    pctEl.style.color = pct < 33 ? 'var(--green)' : pct < 66 ? 'var(--amber)' : 'var(--red)';
+  }
+}
+
+function updateConnStatus(isConnected) {
+  const pill = $('#connPill');
+  const label = $('#connLabel');
+  if (pill) pill.className = 'conn-pill' + (isConnected ? ' connected' : '');
+  if (label) label.textContent = isConnected ? 'ONLINE' : 'OFFLINE';
+}
+
+// ── Send Command ──────────────────────────────────────────────
+function sendMessage() {
+  const box = $('#inputBox');
+  const text = box.value.trim();
+  if (!text) return;
+
+  box.value = '';
+  box.style.height = '';
+  addUserMessage(text);
+  showTyping();
+
+  const commandId = ++cmdIdCtr;
+  send({ type: 'COMMAND', text, commandId });
+
+  // Timeout fallback if no response
+  setTimeout(() => {
+    removeTyping();
+    if (!connected) {
+      addBotMessage('❌ Not connected to bridge. Reconnecting...', 'error');
+    }
+  }, 6000);
+}
+
+function quickCmd(cmd) {
+  const box = $('#inputBox');
+  box.value = cmd;
+  sendMessage();
+}
+
+// ── Emergency Stop ────────────────────────────────────────────
+function triggerEmergencyStop() {
+  vibrateDevice([100, 50, 100]);
+  const overlay = $('#confirmOverlay');
+  if (overlay) overlay.classList.add('active');
+}
+
+function confirmStop() {
+  const overlay = $('#confirmOverlay');
+  if (overlay) overlay.classList.remove('active');
+  send({ type: 'EMERGENCY_STOP', confirmed: true });
+  addUserMessage('⏹ EMERGENCY STOP CONFIRMED');
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    addBotMessage('🛑 **Immobilizer command sent.**\n\nCAN shutdown signal injected into simulator.\nVehicle will halt in simulation mode.', 'danger');
+  }, 800);
+  vibrateDevice([500, 200, 500]);
+  flashScreen();
+}
+
+function cancelStop() {
+  const overlay = $('#confirmOverlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+// ── Alerts Toggle ─────────────────────────────────────────────
+function toggleAlerts() {
+  alertsMuted = !alertsMuted;
+  $('#alertsToggle').textContent = alertsMuted ? 'Unmute' : 'Mute';
+  send({ type: 'TOGGLE_ALERTS', enabled: !alertsMuted });
+}
+
+// ── Device Effects ────────────────────────────────────────────
+function vibrateDevice(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+function flashScreen() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(239,68,68,0.25);z-index:9999;pointer-events:none;animation:flashAnim 0.5s ease forwards';
+  const style = document.createElement('style');
+  style.textContent = '@keyframes flashAnim{0%{opacity:1}100%{opacity:0}}';
+  document.head.appendChild(style);
+  document.body.appendChild(el);
+  setTimeout(() => { el.remove(); style.remove(); }, 600);
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function now() {
+  return new Date().toLocaleTimeString('en-US', { hour12: false });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Auto-resize textarea ──────────────────────────────────────
+const inputBox = $('#inputBox');
+inputBox.addEventListener('input', () => {
+  inputBox.style.height = '';
+  inputBox.style.height = Math.min(inputBox.scrollHeight, 100) + 'px';
+});
+inputBox.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ── Init ──────────────────────────────────────────────────────
+addBotMessage(
+  '👋 **Welcome to CAN-IDS Mobile Control**\n\n' +
+  'I\'m your vehicle cybersecurity assistant.\n' +
+  'Connecting to the CAN-IDS bridge...\n\n' +
+  'Type **help** to see all commands.',
+  'info'
+);
+
+connect();
+</script>
+</body>
+</html>

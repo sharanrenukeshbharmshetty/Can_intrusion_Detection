@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Cybersecurity Dashboard</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Exo+2:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        /* High-Definition Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: 'Orbitron', 'Rajdhani', Arial, sans-serif;
+            background: #07051a;
+            cursor: none;
+        }
+
+        /* Custom Cursor */
+        .cyber-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ff001e;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            box-shadow: 0 0 20px #ffd000;
+            animation: cursorPulse 1s infinite alternate;
+        }
+
+        @keyframes cursorPulse {
+            from {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            to {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        /* Layered Video Backgrounds HD */
+        .video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            min-width: 100vw;
+            min-height: 100vh;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        #fireVideo {
+            z-index: 0;
+            /* bring it forward */
+            opacity: 1;
+            /* make it fully visible */
+            mix-blend-mode: normal;
+            filter: brightness(1.2) contrast(1.3) saturate(1.1);
+        }
+
+
+        /* Advanced Particle System */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #ff6600;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff6600;
+            animation: float 8s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0);
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-100vh);
+                opacity: 0.1;
+            }
+        }
+
+        /* Data Stream Effects */
+        .data-streams {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .data-stream {
+            position: absolute;
+            width: 2px;
+            height: 100px;
+            background: linear-gradient(to bottom, transparent, #ff6600, transparent);
+            animation: dataFlow 3s infinite linear;
+        }
+
+        @keyframes dataFlow {
+            0% {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(100vh);
+                opacity: 0;
+            }
+        }
+
+        /* Flicker Overlay - Cyber Glow */
+        .flicker-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle, rgba(29, 4, 43, 0.15) 0%, rgba(0, 0, 0, 0.3) 100%);
+            z-index: 3;
+            animation: flicker 2.7s infinite alternate;
+        }
+
+        @keyframes flicker {
+
+            0%,
+            15%,
+            70%,
+            100% {
+                opacity: 0.18;
+            }
+
+            28%,
+            85% {
+                opacity: 0.32;
+            }
+        }
+
+        /* Login System */
+        .login-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(0, 20, 40, 0.95) 0%, rgba(0, 40, 80, 0.1) 100%);
+            border: 2px solid #ff000d;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(255, 0, 72, 0.282), inset 0 0 20px rgba(0, 255, 136, 0.1);
+            backdrop-filter: blur(10px);
+            min-width: 400px;
+            animation: loginGlow 2s infinite alternate;
+        }
+
+        @keyframes loginGlow {
+            from {
+                box-shadow: 0 0 30px rgba(255, 0, 153, 0.3);
+            }
+
+            to {
+                box-shadow: 0 0 60px rgba(200, 0, 255, 0.8);
+            }
+        }
+
+        .login-container.hidden {
+            display: none;
+        }
+
+        .login-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: #ff4800;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #1500ff;
+            animation: textFlicker 1.5s infinite alternate;
+        }
+
+        @keyframes textFlicker {
+            from {
+                opacity: 0.8;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #ff0000;
+            border-radius: 10px;
+            color: #ff0000;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .login-input:focus {
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            outline: none;
+        }
+
+        .login-input::placeholder {
+            color: rgba(255, 0, 0, 0.6);
+        }
+
+        .login-btn {
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #ff0000, #cc0000);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(45deg, #cc0000, #ff0000);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Main Dashboard Content */
+        .dashboard-content {
+            position: relative;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            padding: 20px;
+        }
+
+        .dashboard-content.hidden {
+            display: none;
+        }
+
+        /* Top Status Bar */
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 60px;
+            background: linear-gradient(90deg, rgba(0, 20, 40, 0.9) 0%, rgba(0, 40, 80, 0.9) 100%);
+            border-bottom: 2px solid #ff0000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 8;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-item {
+            color: #ff0000;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        .logout-btn {
+            background: none;
+            border: 2px solid #ff0048;
+            color: #ff0048;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #ff0048;
+            color: #000;
+            box-shadow: 0 0 20px #ff0048;
+        }
+
+        /* Bottom Intrusion Detection Card */
+        .intrusion-card {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, rgba(29, 17, 61, 0.133) 0%, rgba(32, 44, 92, 0.9) 100%);
+            border: 2px solid #ff0048;
+            border-radius: 15px;
+            padding: 20px;
+            min-width: 300px;
+            max-width: 400px;
+            box-shadow: 0 0 30px rgba(255, 0, 72, 0.1);
+            backdrop-filter: blur(10px);
+            z-index: 6;
+        }
+
+        .intrusion-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: #ff0048;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px #ff0048;
+            animation: alertPulse 1s infinite alternate;
+        }
+
+        @keyframes alertPulse {
+            from {
+                text-shadow: 0 0 10px #ff0048;
+            }
+
+            to {
+                text-shadow: 0 0 25px #ff0048, 0 0 35px #ff0048;
+            }
+        }
+
+        .truck-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .truck-option {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            padding: 10px 15px;
+            color: #d4ff00;
+            font-family: 'Rajdhani', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .truck-option:hover {
+            background: rgba(255, 0, 157, 0.2);
+            box-shadow: 0 0 15px rgba(234, 255, 0, 0.5);
+        }
+
+        .truck-option.active {
+            background: rgba(255, 0, 98, 0.3);
+            border-color: #ff2a00;
+            box-shadow: 0 0 20px rgba(255, 47, 0, 0.8);
+        }
+
+        /* Circuit Lines */
+        .circuit-lines {
+            position: absolute;
+            top: 12%;
+            left: 11%;
+            width: 78vw;
+            height: 73vh;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .circuit-lines svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 30px #f80a46);
+            opacity: 0.22;
+            animation: circuitGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes circuitGlow {
+            from {
+                filter: drop-shadow(0 0 18px #e84180);
+            }
+
+            to {
+                filter: drop-shadow(0 0 56px #ff9300);
+            }
+        }
+
+        /* Remove focus outlines and scrollbars */
+        *:focus {
+            outline: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Custom Cursor -->
+    <div class="cyber-cursor" id="cursor"></div>
+
+    <!-- illusion hd vid back-->
+    <video autoplay muted loop playsinline class="video-background" id="fireVideo">
+        <source src="fire_illusion_bg.mp4" type="video/mp4">
+    </video>
+
+    <!-- Particles -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Data Streams -->
+    <div class="data-streams" id="dataStreams"></div>
+
+    <!-- Login System -->
+    <div class="login-container" id="loginContainer">
+        <h2 class="login-title">CYBER ACCESS</h2>
+        <form class="login-form" id="loginForm">
+            <div class="input-group">
+                <input type="text" class="login-input" placeholder="USERNAME" id="username" required>
+            </div>
+            <div class="input-group">
+                <input type="password" class="login-input" placeholder="PASSWORD" id="password" required>
+            </div>
+            <button type="submit" class="login-btn">AUTHENTICATE</button>
+        </form>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard-content hidden" id="dashboardContent">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">SYSTEM STATUS: ONLINE</div>
+            <div class="status-item">THREAT LEVEL: LOW</div>
+            <div class="status-item">LAST UPDATE: <span id="currentTime"></span></div>
+            <button class="logout-btn" onclick="logout()">LOGOUT</button>
+        </div>
+
+        <!-- Intrusion Detection Card -->
+        <div class="intrusion-card">
+            <h3>CAN INTRUSION DETECTION</h3>
+            <div class="truck-options">
+                <div class="truck-option active" data-truck="truck1">Truck Mode 1</div>
+                <div class="truck-option" data-truck="truck2">Truck Mode 2</div>
+                <div class="truck-option" data-truck="truck3">Truck Mode 3</div>
+                <div class="truck-option" data-truck="truck4">Truck Mode 4</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* Custom cursor movement */
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.getElementById('cursor');
+            cursor.style.left = e.clientX - 10 + 'px';
+            cursor.style.top = e.clientY - 10 + 'px';
+        });
+
+        /* Particle system */
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (Math.random() * 4 + 4) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        /* Data streams */
+        function createDataStreams() {
+            const streamsContainer = document.getElementById('dataStreams');
+            for (let i = 0; i < 20; i++) {
+                const stream = document.createElement('div');
+                stream.className = 'data-stream';
+                stream.style.left = Math.random() * 100 + 'vw';
+                stream.style.animationDelay = Math.random() * 3 + 's';
+                streamsContainer.appendChild(stream);
+            }
+        }
+
+        /* Login system */
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            /* Simple authentication (in real app, this would be server-side) */
+            if (username === 'admin' && password === 'cyber123') {
+                document.getElementById('loginContainer').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+                createParticles();
+                createDataStreams();
+                updateTime();
+            } else {
+                alert('ACCESS DENIED - Invalid credentials');
+            }
+        });
+
+        /* Logout function */
+        function logout() {
+            document.getElementById('loginContainer').classList.remove('hidden');
+            document.getElementById('dashboardContent').classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        /* Truck option selection */
+        document.querySelectorAll('.truck-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.truck-option').forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+            });
+        });
+
+        /* Update time */
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('currentTime').textContent = timeString;
+        }
+
+        /* Initialize */
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+
+</html>

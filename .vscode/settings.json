@@ -1,0 +1,6 @@
+{
+    "python.analysis.extraPaths": [
+        "import bpy # type : ignore"
+    ],
+    "liveServer.settings.port": 5502
+}

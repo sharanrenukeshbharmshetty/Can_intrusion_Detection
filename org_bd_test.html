@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberTruck CAN-IDS | Intrusion Detection System</title>
+    <meta name="description" content="Real-time CAN Bus Intrusion Detection System for vehicle cybersecurity">
+    <script>const titles = { overview: 'Dashboard Overview', monitor: 'CAN Bus Monitor', attacks: 'Attack Laboratory', predictions: 'AI Prediction Engine', viewer: 'Vehicle 3D Model', logs: 'System Logs', phone: '📱 Phone Control Interface' };</script>
+    <link rel="stylesheet" href="ids-theme.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+</head>
+
+<body>
+    <!-- Alert Notifications Container -->
+    <div id="alertContainer"
+        style="position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:420px;pointer-events:none">
+    </div>
+
+    <!-- Screen flash overlay for critical alerts -->
+    <div id="screenFlash"
+        style="position:fixed;inset:0;z-index:9998;pointer-events:none;background:rgba(239,68,68,0.08);opacity:0;transition:opacity 0.15s ease">
+    </div>
+
+    <!-- Background -->
+    <canvas id="bgCanvas" style="position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.3"></canvas>
+
+    <!-- ============ LOGIN OVERLAY ============ -->
+    <div class="login-overlay" id="loginOverlay">
+        <video autoplay muted loop playsinline class="login-video-bg">
+            <source src="cybersecurity_backgrounds.mp4" type="video/mp4">
+        </video>
+        <div class="login-card">
+            <div class="login-logo">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="22" stroke="#00d4ff" stroke-width="2" opacity="0.3" />
+                    <path d="M24 8L24 16M24 32L24 40M8 24H16M32 24H40M12 12L17 17M31 31L36 36M12 36L17 31M31 17L36 12"
+                        stroke="#00d4ff" stroke-width="2" stroke-linecap="round" />
+                    <circle cx="24" cy="24" r="8" stroke="#00d4ff" stroke-width="2.5" />
+                    <circle cx="24" cy="24" r="3" fill="#00d4ff" />
+                </svg>
+                <h1>CAN-IDS</h1>
+                <p>Intrusion Detection System v2.0</p>
+            </div>
+            <form class="login-form" id="loginForm">
+                <div class="login-field">
+                    <label for="loginUser">Username</label>
+                    <input type="text" id="loginUser" placeholder="Enter username" required autocomplete="username">
+                </div>
+                <div class="login-field">
+                    <label for="loginPass">Password</label>
+                    <input type="password" id="loginPass" placeholder="Enter password" required
+                        autocomplete="current-password">
+                </div>
+                <button type="submit" class="login-submit">Authenticate</button>
+                <div class="login-error" id="loginError"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ APP SHELL ============ -->
+    <div class="app" id="appShell">
+
+        <!-- ── SIDEBAR ── -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <svg viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="#00d4ff" stroke-width="1.5" opacity="0.4" />
+                    <circle cx="16" cy="16" r="6" stroke="#00d4ff" stroke-width="2" />
+                    <circle cx="16" cy="16" r="2" fill="#00d4ff" />
+                    <path d="M16 4V10M16 22V28M4 16H10M22 16H28" stroke="#00d4ff" stroke-width="1.5"
+                        stroke-linecap="round" />
+                </svg>
+                <div class="brand-text">
+                    <h2>CAN-IDS</h2>
+                    <span>CyberTruck Security</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="sidebar-section-label">Main</div>
+
+                <button class="nav-item active" data-page="overview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                    Dashboard
+                </button>
+
+                <button class="nav-item" data-page="monitor">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z" />
+                        <path d="M12 6v6l4 2" />
+                    </svg>
+                    CAN Monitor
+                    <span class="nav-badge" id="anomalyBadge" style="display:none">0</span>
+                </button>
+
+                <button class="nav-item" data-page="attacks">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    Attack Lab
+                </button>
+
+                <div class="sidebar-section-label">Analysis</div>
+
+                <button class="nav-item" data-page="predictions">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="3" />
+                        <path
+                            d="M12 2v4m0 12v4m-7.07-2.93l2.83-2.83m8.48-8.48l2.83-2.83M2 12h4m12 0h4m-2.93 7.07l-2.83-2.83M6.76 6.76L3.93 3.93" />
+                    </svg>
+                    AI Predictions
+                    <span class="nav-badge" id="predBadge"
+                        style="display:none;background:var(--accent-purple)">AI</span>
+                </button>
+
+                <button class="nav-item" data-page="viewer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path
+                            d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                        <line x1="12" y1="22.08" x2="12" y2="12" />
+                    </svg>
+                    3D Vehicle
+                </button>
+
+                <button class="nav-item" data-page="logs">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                    System Logs
+                </button>
+
+                <div class="sidebar-section-label">Extensions</div>
+
+                <button class="nav-item" data-page="phone" id="phoneNavItem">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                        <line x1="12" y1="18" x2="12.01" y2="18" />
+                    </svg>
+                    Phone Control
+                    <span class="nav-badge" id="phoneBadge" style="display:none;background:var(--accent-green)">●</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-status">
+                    <div class="status-dot"></div>
+                    <span>System Online</span>
+                </div>
+                <button class="nav-item" id="logoutBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- ── TOPBAR ── -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <h2 id="topbarTitle">Dashboard Overview</h2>
+            </div>
+            <div class="topbar-right">
+                <span class="topbar-clock" id="topbarClock">--:--:--</span>
+                <button class="topbar-btn" title="Notifications">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 01-3.46 0" />
+                    </svg>
+                    <div class="notif-dot"></div>
+                </button>
+                <div class="topbar-user" onclick="document.getElementById('logoutBtn').click()">
+                    <div class="topbar-avatar">A</div>
+                    <span>Admin</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ── MAIN CONTENT ── -->
+        <main class="main-content">
+
+            <!-- ======== PAGE: OVERVIEW ======== -->
+            <div class="page active" id="page-overview">
+
+                <!-- Stats Row -->
+                <div class="stats-grid">
+                    <div class="stat-card" style="--stat-accent:#00d4ff">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-label">Total Messages</div>
+                                <div class="stat-value" id="statMessages">0</div>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(0,212,255,0.1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-change up" id="msgRateVal">0 msg/s</div>
+                    </div>
+
+                    <div class="stat-card" style="--stat-accent:#ef4444">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-label">Anomalies</div>
+                                <div class="stat-value" style="color:var(--accent-red)" id="statAnomalies">0</div>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(239,68,68,0.1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <path
+                                        d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                    <line x1="12" y1="9" x2="12" y2="13" />
+                                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-change down">Detection active</div>
+                    </div>
+
+                    <div class="stat-card" style="--stat-accent:#f59e0b">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-label">Threat Level</div>
+                                <div class="stat-value" id="statThreat" style="color:var(--accent-green)">0%</div>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(245,158,11,0.1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-change">Real-time analysis</div>
+                    </div>
+
+                    <div class="stat-card" style="--stat-accent:#8b5cf6">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-label">Tracked IDs</div>
+                                <div class="stat-value" style="color:var(--accent-purple)" id="statIDs">0</div>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(139,92,246,0.1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <line x1="4" y1="9" x2="20" y2="9" />
+                                    <line x1="4" y1="15" x2="20" y2="15" />
+                                    <line x1="10" y1="3" x2="8" y2="21" />
+                                    <line x1="16" y1="3" x2="14" y2="21" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-change">
+                            Uptime: <span id="statUptime">00:00:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                </svg>
+                                Network Traffic
+                            </h3>
+                            <span class="live-dot">Live</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container"><canvas id="trafficChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                </svg>
+                                Threat Gauge
+                            </h3>
+                            <span class="badge badge-info" id="learningLabel">Learning: 0%</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="threat-gauge-wrap">
+                                <svg viewBox="0 0 120 120" width="180" height="180">
+                                    <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.04)"
+                                        stroke-width="8" />
+                                    <circle cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,0.06)"
+                                        stroke-width="12" stroke-dasharray="251" stroke-dashoffset="0"
+                                        stroke-linecap="round" transform="rotate(-90 60 60)" />
+                                    <circle id="threatArc" cx="60" cy="60" r="40" fill="none" stroke="#10b981"
+                                        stroke-width="12" stroke-dasharray="251" stroke-dashoffset="251"
+                                        stroke-linecap="round" transform="rotate(-90 60 60)"
+                                        style="transition: stroke-dashoffset 0.8s ease, stroke 0.5s ease" />
+                                    <text id="threatValue" x="60" y="56" text-anchor="middle" fill="#10b981"
+                                        font-size="24" font-weight="800"
+                                        font-family="JetBrains Mono, monospace">0%</text>
+                                    <text x="60" y="72" text-anchor="middle" fill="#7b8ca8" font-size="9"
+                                        font-family="Inter, sans-serif">THREAT LEVEL</text>
+                                </svg>
+                                <div style="width:100%;margin-top:12px">
+                                    <div
+                                        style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px;color:var(--text-secondary)">
+                                        <span>Learning Progress</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-bar-fill" id="learningProgress" style="width:0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Anomalies + Systems Row -->
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <path
+                                        d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                    <line x1="12" y1="9" x2="12" y2="13" />
+                                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                                </svg>
+                                Recent Anomalies
+                            </h3>
+                        </div>
+                        <div class="card-body" style="padding:0">
+                            <div class="log-scroll" id="recentAnomalies">
+                                <div style="padding:20px;color:var(--text-muted);text-align:center;font-size:13px">No
+                                    anomalies detected yet — start the simulation</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <rect x="1" y="3" width="15" height="13" rx="2" />
+                                    <path d="M16 8h2a2 2 0 012 2v8a2 2 0 01-2 2H8a2 2 0 01-2-2v-2" />
+                                </svg>
+                                Vehicle Subsystems
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="systems-grid" id="vehicleSystems">
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">⚙️ Engine ECU</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">🔧 Transmission</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">🛑 Brake System</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">🎯 Steering</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">🚗 Body Control</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                                <div class="system-item">
+                                    <div class="system-dot ok"></div>
+                                    <div>
+                                        <div class="sys-name">📡 Diagnostics</div>
+                                        <div class="sys-detail">Idle</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======== PAGE: CAN MONITOR ======== -->
+            <div class="page" id="page-monitor">
+                <div class="card" style="margin-bottom:16px">
+                    <div class="controls-bar">
+                        <div class="control-group">
+                            <button class="btn btn-success" id="simStart">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <polygon points="5 3 19 12 5 21 5 3" />
+                                </svg>
+                                Start
+                            </button>
+                            <button class="btn btn-danger" id="simStop">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round">
+                                    <rect x="6" y="4" width="4" height="16" />
+                                    <rect x="14" y="4" width="4" height="16" />
+                                </svg>
+                                Stop
+                            </button>
+                            <button class="btn" id="simReset">Reset</button>
+                        </div>
+                        <div class="control-group">
+                            <label>Attack Probability:</label>
+                            <input type="range" id="attackProb" min="0" max="0.5" step="0.01" value="0.08">
+                            <span
+                                style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-cyan);min-width:32px"
+                                id="attackProbVal">8%</span>
+                        </div>
+                        <div class="control-group" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:12px; font-weight:bold; color:var(--text-secondary);">IPS
+                                FIREWALL:</span>
+                            <div id="ipsStatus"
+                                style="padding:4px 10px; border-radius:12px; font-size:11px; font-weight:800; background:rgba(16,185,129,0.1); color:var(--accent-green); border:1px solid rgba(16,185,129,0.3); text-transform:uppercase;">
+                                ACTIVE (MONITORING)</div>
+                        </div>
+                    </div>
+                    <div class="card-body" style="padding:0">
+                        <div class="log-scroll" style="max-height:500px;padding:8px 0">
+                            <div class="msg-stream" id="msgStream">
+                                <div style="padding:20px;color:var(--text-muted);text-align:center;font-size:13px">Click
+                                    <strong>Start</strong> to begin CAN bus simulation
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======== PAGE: ATTACK LAB ======== -->
+            <div class="page" id="page-attacks">
+                <div style="margin-bottom:20px">
+                    <p style="color:var(--text-secondary);font-size:14px;max-width:700px">Inject simulated attacks into
+                        the CAN bus to test detection capabilities. Each attack type exploits different vulnerabilities
+                        in the CAN protocol.</p>
+                </div>
+                <div class="attack-grid">
+                    <div class="attack-card">
+                        <h4 style="color:var(--accent-red)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                            </svg>
+                            Flooding Attack
+                        </h4>
+                        <p>High-frequency message injection overwhelming the bus with 100 messages at 10ms intervals on
+                            a single CAN ID.</p>
+                        <button class="btn btn-danger inject-btn" data-attack="flooding">Inject Flooding</button>
+                    </div>
+                    <div class="attack-card">
+                        <h4 style="color:var(--accent-amber)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            Spoofing Attack
+                        </h4>
+                        <p>Impersonates a legitimate CAN ID with a malicious payload designed to trigger unintended
+                            vehicle behavior.</p>
+                        <button class="btn btn-danger inject-btn" data-attack="spoofing">Inject Spoofing</button>
+                    </div>
+                    <div class="attack-card">
+                        <h4 style="color:var(--accent-purple)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <polyline points="1 4 1 10 7 10" />
+                                <path d="M3.51 15a9 9 0 102.13-9.36L1 10" />
+                            </svg>
+                            Replay Attack
+                        </h4>
+                        <p>Re-transmits previously captured CAN messages to replay legitimate commands at unauthorized
+                            times.</p>
+                        <button class="btn btn-danger inject-btn" data-attack="replay">Inject Replay</button>
+                    </div>
+                    <div class="attack-card">
+                        <h4 style="color:var(--accent-pink)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="15" y1="9" x2="9" y2="15" />
+                                <line x1="9" y1="9" x2="15" y2="15" />
+                            </svg>
+                            DoS Attack
+                        </h4>
+                        <p>Denial of Service via random CAN ID flooding with 50 messages using randomly generated
+                            identifiers.</p>
+                        <button class="btn btn-danger inject-btn" data-attack="dos">Inject DoS</button>
+                    </div>
+                    <div class="attack-card">
+                        <h4 style="color:#00d4ff">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                <path d="M12 12v9"></path>
+                                <path d="m8 17 4 4 4-4"></path>
+                            </svg>
+                            Fuzzing Attack
+                        </h4>
+                        <p>Advanced fuzzing using highly randomized CAN IDs and payloads to test zero-day detection
+                            boundaries and sequence violations.</p>
+                        <button class="btn btn-danger inject-btn" data-attack="fuzzing">Inject Fuzzing</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======== PAGE: 3D VIEWER ======== -->
+            <div class="page" id="page-viewer">
+                <div class="viewer-wrap">
+                    <div id="viewer3d" style="width:100%;height:100%"></div>
+                    <div class="viewer-overlay">
+                        <button class="btn" onclick="location.reload()"
+                            style="background:rgba(0,0,0,0.5);backdrop-filter:blur(8px)">Reset View</button>
+                    </div>
+                    <div class="viewer-info" id="viewerInfo">Loading 3D model...</div>
+                </div>
+
+                <div class="card" style="margin-top: 15px;">
+                    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            </svg> Live Attack Injection (3D Physics Simulation)</h3>
+                        <div class="btn-group">
+                            <button class="btn btn-engine" data-action="start"
+                                style="background:var(--accent-green); color:#111; font-weight:bold;">▶ Drive</button>
+                            <button class="btn btn-engine" data-action="stop"
+                                style="background:#ef4444; color:#fff; font-weight:bold;">■ Stop</button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="display:flex; gap:15px; flex-wrap:wrap;">
+                        <button class="btn btn-danger inject-btn-3d" data-attack="spoofing"
+                            style="flex:1; background:var(--accent-amber); color:#111; font-weight:bold;">Inject
+                            Spoofing</button>
+                        <button class="btn btn-danger inject-btn-3d" data-attack="dos"
+                            style="flex:1; background:var(--accent-pink); color:#111; font-weight:bold;">Inject
+                            DoS</button>
+                        <button class="btn btn-danger inject-btn-3d" data-attack="flooding"
+                            style="flex:1; background:var(--accent-red); color:#fff; font-weight:bold;">Inject
+                            Flooding</button>
+                        <button class="btn btn-danger inject-btn-3d" data-attack="replay"
+                            style="flex:1; background:var(--accent-purple); color:#fff; font-weight:bold;">Inject
+                            Replay</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======== PAGE: PREDICTIONS (REDESIGNED) ======== -->
+            <div class="page" id="page-predictions">
+
+                <!-- ━━━ HERO: HOW IT WORKS — Instructions Card ━━━ -->
+                <div class="card"
+                    style="margin-bottom:20px;background:linear-gradient(135deg, rgba(0,212,255,0.06) 0%, rgba(139,92,246,0.06) 100%);border:1px solid rgba(0,212,255,0.15)">
+                    <div class="card-body" style="padding:24px">
+                        <div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap">
+                            <!-- Left: Title + Description -->
+                            <div style="flex:1;min-width:280px">
+                                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+                                    <div
+                                        style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#00d4ff,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:22px">
+                                        🛡️</div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--text-primary)">
+                                            How Our AI Detects Attacks & Protects Your Vehicle</h3>
+                                        <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted)">Real-time CAN
+                                            Bus Intrusion Prevention System — Powered by 3 AI Models</p>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;line-height:1.7;margin:0">
+                                    This system monitors every single message on your vehicle's <strong
+                                        style="color:var(--accent-cyan)">CAN Bus network</strong> — the communication
+                                    backbone connecting all ECUs (Engine, Brakes, Steering, etc.). Our AI learns what
+                                    <em>normal</em> traffic looks like, then flags anything suspicious in <strong
+                                        style="color:var(--accent-amber)">real-time</strong>.
+                                </p>
+                            </div>
+                            <!-- Right: Step-by-Step Quick Guide -->
+                            <div
+                                style="flex:0 0 340px;min-width:280px;background:rgba(0,0,0,0.25);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.06)">
+                                <div
+                                    style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent-cyan);font-weight:700;margin-bottom:10px">
+                                    ⚡ Quick Guide — Detect & Respond</div>
+                                <div style="display:flex;flex-direction:column;gap:8px">
+                                    <div style="display:flex;align-items:center;gap:10px">
+                                        <div
+                                            style="width:28px;height:28px;border-radius:50%;background:rgba(0,212,255,0.15);color:var(--accent-cyan);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">
+                                            1</div>
+                                        <div style="font-size:12px;color:var(--text-secondary)"><strong
+                                                style="color:var(--text-primary)">Start Simulation</strong> — Go to CAN
+                                            Monitor → Press <span style="color:var(--accent-green);font-weight:700">▶
+                                                Start</span></div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:10px">
+                                        <div
+                                            style="width:28px;height:28px;border-radius:50%;background:rgba(245,158,11,0.15);color:var(--accent-amber);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">
+                                            2</div>
+                                        <div style="font-size:12px;color:var(--text-secondary)"><strong
+                                                style="color:var(--text-primary)">Watch AI Learn</strong> — The system
+                                            studies 500 normal messages to build a baseline</div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:10px">
+                                        <div
+                                            style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.15);color:var(--accent-red);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">
+                                            3</div>
+                                        <div style="font-size:12px;color:var(--text-secondary)"><strong
+                                                style="color:var(--text-primary)">Inject an Attack</strong> — Go to
+                                            Attack Lab → Choose any attack type to test</div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:10px">
+                                        <div
+                                            style="width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.15);color:var(--accent-green);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">
+                                            4</div>
+                                        <div style="font-size:12px;color:var(--text-secondary)"><strong
+                                                style="color:var(--text-primary)">Auto-Block!</strong> — IPS
+                                            automatically blocks malicious IPs when threat > 85%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ LIVE THREAT STATUS — Big Central Indicator ━━━ -->
+                <div class="card" style="margin-bottom:20px;overflow:hidden;position:relative">
+                    <div id="predThreatBg"
+                        style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(16,185,129,0.03));transition:background 0.8s ease;pointer-events:none">
+                    </div>
+                    <div class="card-body" style="position:relative;padding:24px">
+                        <div
+                            style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px">
+                            <!-- Left: Status -->
+                            <div style="display:flex;align-items:center;gap:16px">
+                                <div id="predStatusOrb"
+                                    style="width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#10b981 0%,rgba(16,185,129,0.2) 70%);box-shadow:0 0 30px rgba(16,185,129,0.3);display:flex;align-items:center;justify-content:center;font-size:28px;transition:all 0.8s ease;animation:pulse 2s ease-in-out infinite">
+                                    ✓</div>
+                                <div>
+                                    <div id="predStatusLabel"
+                                        style="font-size:22px;font-weight:800;color:var(--accent-green);transition:color 0.5s ease">
+                                        ALL SYSTEMS SAFE</div>
+                                    <div id="predStatusDesc"
+                                        style="font-size:13px;color:var(--text-secondary);margin-top:2px">No threats
+                                        detected — AI models are actively monitoring CAN bus traffic</div>
+                                </div>
+                            </div>
+                            <!-- Center: Confidence Ring -->
+                            <div style="text-align:center">
+                                <svg class="confidence-ring-svg" width="100" height="100">
+                                    <defs>
+                                        <linearGradient id="cyan-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#00d4ff" />
+                                            <stop offset="100%" stop-color="#8b5cf6" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle class="confidence-ring-circle-bg" cx="50" cy="50" r="38" fill="none"
+                                        stroke="rgba(255,255,255,0.06)" stroke-width="6" />
+                                    <circle class="confidence-ring-circle" id="confidenceCircle" cx="50" cy="50" r="38"
+                                        fill="none" stroke="var(--accent-cyan)" stroke-width="6" stroke-dasharray="239"
+                                        stroke-dashoffset="239" stroke-linecap="round" transform="rotate(-90 50 50)"
+                                        style="transition:all 0.8s ease" />
+                                    <text id="confidenceVal" x="50" y="46" text-anchor="middle"
+                                        fill="var(--accent-cyan)" font-size="18" font-weight="800"
+                                        font-family="JetBrains Mono, monospace">0%</text>
+                                    <text x="50" y="62" text-anchor="middle" fill="#7b8ca8" font-size="8"
+                                        font-family="Inter, sans-serif">CONFIDENCE</text>
+                                </svg>
+                            </div>
+                            <!-- Right: Key Metrics -->
+                            <div style="display:flex;gap:16px">
+                                <div
+                                    style="text-align:center;padding:10px 16px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+                                    <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">
+                                        Messages</div>
+                                    <div id="predTotalMsgs"
+                                        style="font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)">
+                                        0</div>
+                                </div>
+                                <div
+                                    style="text-align:center;padding:10px 16px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+                                    <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">
+                                        Anomalies</div>
+                                    <div id="predAnomalyCount"
+                                        style="font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-red)">
+                                        0</div>
+                                </div>
+                                <div
+                                    style="text-align:center;padding:10px 16px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+                                    <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">Blocked
+                                        IPs</div>
+                                    <div id="predBlockedIps"
+                                        style="font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-amber)">
+                                        0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ AI DETECTION PIPELINE — Visual Flow ━━━ -->
+                <div style="display:flex;align-items:stretch;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+                    <!-- Step 1: Live Sensor Data -->
+                    <div class="card" style="flex:1;min-width:160px">
+                        <div class="card-body" style="text-align:center;padding:16px">
+                            <div style="font-size:28px;margin-bottom:8px">📡</div>
+                            <div
+                                style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent-cyan);margin-bottom:4px">
+                                Step 1: Capture</div>
+                            <div style="font-size:11px;color:var(--text-secondary)">CAN Bus packets intercepted in
+                                real-time from all ECUs</div>
+                            <div style="margin-top:8px;display:flex;justify-content:space-between;gap:6px">
+                                <div
+                                    style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);padding:4px 8px;border-radius:6px;flex:1">
+                                    <div style="font-size:8px;color:var(--text-muted);text-transform:uppercase">Freq
+                                    </div>
+                                    <div id="featFreq"
+                                        style="font-size:13px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)">
+                                        0.00x</div>
+                                </div>
+                                <div
+                                    style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);padding:4px 8px;border-radius:6px;flex:1">
+                                    <div style="font-size:8px;color:var(--text-muted);text-transform:uppercase">Entropy
+                                    </div>
+                                    <div id="featEntropy"
+                                        style="font-size:13px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-purple)">
+                                        0.00</div>
+                                </div>
+                            </div>
+                            <div style="margin-top:6px;display:flex;justify-content:space-between;gap:6px">
+                                <div
+                                    style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.15);padding:4px 8px;border-radius:6px;flex:1">
+                                    <div style="font-size:8px;color:var(--text-muted);text-transform:uppercase">Timing
+                                    </div>
+                                    <div id="featTime"
+                                        style="font-size:13px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-amber)">
+                                        0.00x</div>
+                                </div>
+                                <div
+                                    style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.15);padding:4px 8px;border-radius:6px;flex:1">
+                                    <div style="font-size:8px;color:var(--text-muted);text-transform:uppercase">Unknown
+                                    </div>
+                                    <div id="featUnknown"
+                                        style="font-size:13px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-green)">
+                                        No</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div
+                        style="display:flex;align-items:center;font-size:24px;color:var(--accent-cyan);opacity:0.4;padding:0 4px">
+                        ➜</div>
+
+                    <!-- Step 2: AI Analysis -->
+                    <div class="card" style="flex:1.5;min-width:200px">
+                        <div class="card-body" style="text-align:center;padding:16px">
+                            <div style="font-size:28px;margin-bottom:8px">🧠</div>
+                            <div
+                                style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent-purple);margin-bottom:8px">
+                                Step 2: AI Analysis</div>
+                            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+                                <div id="predRfCard"
+                                    style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.15);padding:8px 12px;border-radius:8px;min-width:80px;transition:all 0.5s ease">
+                                    <div style="font-size:9px;color:var(--text-muted)">Random Forest</div>
+                                    <div id="rfPredictedClass"
+                                        style="font-size:14px;font-weight:800;color:var(--accent-green)">SAFE</div>
+                                    <div id="rfPredictedConf"
+                                        style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)">
+                                        0%</div>
+                                </div>
+                                <div id="predAbCard"
+                                    style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);padding:8px 12px;border-radius:8px;min-width:80px;transition:all 0.5s ease">
+                                    <div style="font-size:9px;color:var(--text-muted)">AdaBoost</div>
+                                    <div id="abPredictedClass"
+                                        style="font-size:14px;font-weight:800;color:var(--accent-green)">SAFE</div>
+                                    <div id="abPredictedConf"
+                                        style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)">
+                                        0%</div>
+                                </div>
+                                <div id="predTfCard"
+                                    style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);padding:8px 12px;border-radius:8px;min-width:80px;transition:all 0.5s ease">
+                                    <div style="font-size:9px;color:var(--text-muted)">TensorFlow NN</div>
+                                    <div id="tfPredictedClass"
+                                        style="font-size:14px;font-weight:800;color:var(--text-muted)">LEARNING</div>
+                                    <div id="tfPredictedConf"
+                                        style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)">
+                                        —</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div
+                        style="display:flex;align-items:center;font-size:24px;color:var(--accent-cyan);opacity:0.4;padding:0 4px">
+                        ➜</div>
+
+                    <!-- Step 3: Response -->
+                    <div class="card" style="flex:1;min-width:160px">
+                        <div class="card-body" style="text-align:center;padding:16px">
+                            <div style="font-size:28px;margin-bottom:8px">🚨</div>
+                            <div
+                                style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent-red);margin-bottom:4px">
+                                Step 3: Response</div>
+                            <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">Automatic threat
+                                mitigation and IP blocking</div>
+                            <div id="predIpsStatus"
+                                style="padding:6px 12px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);font-size:11px;font-weight:700;color:var(--accent-green);text-transform:uppercase">
+                                IPS: MONITORING</div>
+                            <div id="featPayload" style="display:none">0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ RADAR + NEURAL NET + ATTACK TYPES ━━━ -->
+                <div style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:16px;margin-bottom:20px">
+                    <!-- Radar -->
+                    <div class="card card-holo hud-corners">
+                        <div class="card-header">
+                            <h3>🔍 Threat Radar</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="radar-container">
+                                <canvas id="threatRadar" class="radar-canvas" width="160" height="160"></canvas>
+                            </div>
+                            <div style="text-align:center;font-size:10px;color:var(--text-muted);margin-top:6px">
+                                Rotating sweep detects anomaly blips</div>
+                        </div>
+                    </div>
+
+                    <!-- Neural Net Visualization -->
+                    <div class="card card-holo hud-corners">
+                        <div class="card-header">
+                            <h3>🧬 Neural Network</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="neural-container">
+                                <canvas id="neuralNetwork" class="neural-canvas" width="200" height="160"></canvas>
+                            </div>
+                            <div style="text-align:center;font-size:10px;color:var(--text-muted);margin-top:6px">
+                                Dense[16] → Dense[10] → Softmax[5]</div>
+                        </div>
+                    </div>
+
+                    <!-- Known Attack Types — Simple Explanation -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>⚡ Attack Types We Detect</h3>
+                        </div>
+                        <div class="card-body" style="padding:12px">
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <div id="mitre-flooding"
+                                    style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.1);transition:all 0.5s ease">
+                                    <div style="font-size:20px;flex-shrink:0">⚡</div>
+                                    <div style="flex:1">
+                                        <div style="font-size:12px;font-weight:700;color:var(--accent-red)">Flooding
+                                            Attack</div>
+                                        <div style="font-size:10px;color:var(--text-muted)">Overwhelms bus with
+                                            rapid-fire fake messages to crash the system</div>
+                                    </div>
+                                    <div id="statusFlooding"
+                                        style="font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(16,185,129,0.1);color:var(--accent-green);font-weight:700">
+                                        SAFE</div>
+                                </div>
+                                <div id="mitre-spoofing"
+                                    style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.1);transition:all 0.5s ease">
+                                    <div style="font-size:20px;flex-shrink:0">🎭</div>
+                                    <div style="flex:1">
+                                        <div style="font-size:12px;font-weight:700;color:var(--accent-amber)">Spoofing
+                                            Attack</div>
+                                        <div style="font-size:10px;color:var(--text-muted)">Pretends to be a real ECU
+                                            and sends fake commands to control vehicle</div>
+                                    </div>
+                                    <div id="statusSpoofing"
+                                        style="font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(16,185,129,0.1);color:var(--accent-green);font-weight:700">
+                                        SAFE</div>
+                                </div>
+                                <div id="mitre-replay"
+                                    style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(139,92,246,0.05);border:1px solid rgba(139,92,246,0.1);transition:all 0.5s ease">
+                                    <div style="font-size:20px;flex-shrink:0">🔄</div>
+                                    <div style="flex:1">
+                                        <div style="font-size:12px;font-weight:700;color:var(--accent-purple)">Replay
+                                            Attack</div>
+                                        <div style="font-size:10px;color:var(--text-muted)">Records old legitimate
+                                            messages and replays them at wrong times</div>
+                                    </div>
+                                    <div id="statusReplay"
+                                        style="font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(16,185,129,0.1);color:var(--accent-green);font-weight:700">
+                                        SAFE</div>
+                                </div>
+                                <div id="mitre-dos"
+                                    style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(236,72,153,0.05);border:1px solid rgba(236,72,153,0.1);transition:all 0.5s ease">
+                                    <div style="font-size:20px;flex-shrink:0">💀</div>
+                                    <div style="flex:1">
+                                        <div style="font-size:12px;font-weight:700;color:var(--accent-pink)">DoS Attack
+                                        </div>
+                                        <div style="font-size:10px;color:var(--text-muted)">Floods with random IDs to
+                                            starve real ECUs of bus access</div>
+                                    </div>
+                                    <div id="statusDos"
+                                        style="font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(16,185,129,0.1);color:var(--accent-green);font-weight:700">
+                                        SAFE</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ ENTROPY SPECTRUM + HOW TO STOP THE CAR ━━━ -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+                    <!-- Entropy Spectrum -->
+                    <div class="card card-holo hud-corners">
+                        <div class="card-header">
+                            <h3>📊 Entropy Spectrum (Live)</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="entropySpectrum" class="spectrum-container"></div>
+                            <div
+                                style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--text-muted)">
+                                <span>▼ Low Entropy (Normal)</span>
+                                <span>▲ High Entropy (Suspicious)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Instructions -->
+                    <div class="card"
+                        style="background:linear-gradient(135deg,rgba(239,68,68,0.06) 0%,rgba(245,158,11,0.06) 100%);border:1px solid rgba(239,68,68,0.15)">
+                        <div class="card-header">
+                            <h3>🚗 Emergency: How to Stop the Vehicle</h3>
+                        </div>
+                        <div class="card-body" style="padding:16px">
+                            <div style="display:flex;flex-direction:column;gap:10px">
+                                <div
+                                    style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(239,68,68,0.15)">
+                                    <div
+                                        style="width:32px;height:32px;border-radius:8px;background:rgba(239,68,68,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
+                                        1️⃣</div>
+                                    <div>
+                                        <div style="font-size:13px;font-weight:700;color:var(--text-primary)">Go to 3D
+                                            Vehicle Tab</div>
+                                        <div style="font-size:11px;color:var(--text-muted)">Click "3D Vehicle" in the
+                                            sidebar navigation</div>
+                                    </div>
+                                </div>
+                                <div
+                                    style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(239,68,68,0.15)">
+                                    <div
+                                        style="width:32px;height:32px;border-radius:8px;background:rgba(239,68,68,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
+                                        2️⃣</div>
+                                    <div>
+                                        <div style="font-size:13px;font-weight:700;color:var(--text-primary)">Press the
+                                            Red ■ Stop Button</div>
+                                        <div style="font-size:11px;color:var(--text-muted)">This immediately kills the
+                                            engine and halts the vehicle</div>
+                                    </div>
+                                </div>
+                                <div
+                                    style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,0,0,0.2);border-radius:10px;border:1px solid rgba(16,185,129,0.15)">
+                                    <div
+                                        style="width:32px;height:32px;border-radius:8px;background:rgba(16,185,129,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
+                                        ✅</div>
+                                    <div>
+                                        <div style="font-size:13px;font-weight:700;color:var(--accent-green)">IPS
+                                            Auto-Blocks Threats > 85%</div>
+                                        <div style="font-size:11px;color:var(--text-muted)">The Firewall automatically
+                                            blocks malicious IPs — no manual action needed</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ ROW: CAN ID HEATMAP + ECU TOPOLOGY ━━━ -->
+                <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:20px">
+
+                    <!-- ▓▓ LIVE CAN ID HEATMAP ▓▓ -->
+                    <div class="card card-holo" style="position:relative;overflow:hidden">
+                        <div class="card-header" style="border-bottom:1px solid rgba(0,212,255,0.12)">
+                            <h3 style="display:flex;align-items:center;gap:8px">
+                                <span
+                                    style="width:8px;height:8px;border-radius:50%;background:#00d4ff;display:inline-block;animation:dotPulse 1.5s infinite"></span>
+                                🌡️ Live CAN ID Activity Heatmap
+                            </h3>
+                            <span
+                                style="font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">Last
+                                60s window</span>
+                        </div>
+                        <div class="card-body" style="padding:14px">
+                            <div id="canHeatmap"
+                                style="display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin-bottom:10px">
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+                                <div
+                                    style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text-muted)">
+                                    <div
+                                        style="width:10px;height:10px;border-radius:2px;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15)">
+                                    </div>Safe
+                                    <div
+                                        style="width:10px;height:10px;border-radius:2px;background:rgba(245,158,11,0.5)">
+                                    </div>Anomaly
+                                    <div
+                                        style="width:10px;height:10px;border-radius:2px;background:rgba(239,68,68,0.9)">
+                                    </div>Attack
+                                </div>
+                                <div style="font-size:9px;color:var(--text-muted)">Each cell = one CAN ID slot</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ▓▓ ECU NETWORK TOPOLOGY ▓▓ -->
+                    <div class="card card-holo" style="position:relative;overflow:hidden">
+                        <div class="card-header" style="border-bottom:1px solid rgba(0,212,255,0.12)">
+                            <h3>🔌 ECU Network Topology</h3>
+                            <span id="ecuHealthLabel"
+                                style="font-size:10px;font-weight:700;color:var(--accent-green)">ALL HEALTHY</span>
+                        </div>
+                        <div class="card-body" style="padding:14px">
+                            <canvas id="ecuTopologyCanvas" width="320" height="200"
+                                style="width:100%;border-radius:8px"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ━━━ ROW: AI BEHAVIORAL TIMELINE + ZERO-DAY RISK ━━━ -->
+                <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:20px">
+
+                    <!-- ▓▓ AI BEHAVIORAL ANOMALY TIMELINE ▓▓ -->
+                    <div class="card card-holo" style="position:relative;overflow:hidden">
+                        <div class="card-header" style="border-bottom:1px solid rgba(0,212,255,0.12)">
+                            <h3>📈 AI Behavioral Anomaly Timeline</h3>
+                            <div style="display:flex;align-items:center;gap:12px">
+                                <span style="font-size:10px;color:var(--text-muted)">Rolling 60-point window</span>
+                                <span class="live-dot">LIVE</span>
+                            </div>
+                        </div>
+                        <div class="card-body" style="padding:14px">
+                            <canvas id="anomalyTimelineCanvas" width="600" height="120"
+                                style="width:100%;border-radius:6px"></canvas>
+                            <div
+                                style="display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-muted)">
+                                <span>60s ago</span><span>30s ago</span><span>Now</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ▓▓ ZERO-DAY RISK PREDICTOR ▓▓ -->
+                    <div class="card card-holo" style="position:relative;overflow:hidden">
+                        <div class="card-header" style="border-bottom:1px solid rgba(0,212,255,0.12)">
+                            <h3>⚡ Zero-Day Risk Score</h3>
+                        </div>
+                        <div class="card-body" style="padding:18px;text-align:center">
+                            <div style="position:relative;display:inline-block;margin-bottom:10px">
+                                <svg width="160" height="90" viewBox="0 0 160 90">
+                                    <defs>
+                                        <linearGradient id="riskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#10b981" />
+                                            <stop offset="50%" stop-color="#f59e0b" />
+                                            <stop offset="100%" stop-color="#ef4444" />
+                                        </linearGradient>
+                                    </defs>
+                                    <!-- Gauge background arc -->
+                                    <path d="M20 80 A60 60 0 0 1 140 80" fill="none" stroke="rgba(255,255,255,0.06)"
+                                        stroke-width="12" stroke-linecap="round" />
+                                    <!-- Gauge fill arc -->
+                                    <path id="riskArc" d="M20 80 A60 60 0 0 1 140 80" fill="none"
+                                        stroke="url(#riskGrad)" stroke-width="12" stroke-linecap="round"
+                                        stroke-dasharray="188" stroke-dashoffset="188"
+                                        style="transition:stroke-dashoffset 0.8s ease" />
+                                    <!-- Needle -->
+                                    <line id="riskNeedle" x1="80" y1="80" x2="80" y2="26" stroke="#00d4ff"
+                                        stroke-width="2" stroke-linecap="round"
+                                        style="transform-origin:80px 80px;transform:rotate(-90deg);transition:transform 0.8s ease" />
+                                    <circle cx="80" cy="80" r="5" fill="#00d4ff" />
+                                </svg>
+                                <div id="riskScore"
+                                    style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent-green);margin-top:-8px">
+                                    0%</div>
+                                <div
+                                    style="font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">
+                                    Predicted Risk Level</div>
+                            </div>
+                            <div id="riskFactors" style="display:flex;flex-direction:column;gap:6px;text-align:left">
+                                <div style="display:flex;justify-content:space-between;font-size:10px">
+                                    <span style="color:var(--text-secondary)">Frequency Deviation</span>
+                                    <span id="riskFreq"
+                                        style="color:var(--accent-cyan);font-family:'JetBrains Mono',monospace">0%</span>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;font-size:10px">
+                                    <span style="color:var(--text-secondary)">Entropy Anomaly</span>
+                                    <span id="riskEntropy"
+                                        style="color:var(--accent-cyan);font-family:'JetBrains Mono',monospace">0%</span>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;font-size:10px">
+                                    <span style="color:var(--text-secondary)">Pattern Deviation</span>
+                                    <span id="riskPattern"
+                                        style="color:var(--accent-cyan);font-family:'JetBrains Mono',monospace">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ======== PAGE: PHONE CONTROL ======== -->
+            <div class="page" id="page-phone">
+
+                <!-- Connection Status Hero -->
+                <div class="phone-hero-grid">
+                    <!-- Status Card -->
+                    <div class="card phone-status-card" id="phoneStatusCard">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <rect x="5" y="2" width="14" height="20" rx="2" />
+                                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                                </svg>
+                                Phone Bridge
+                            </h3>
+                            <div class="phone-conn-indicator" id="phoneConnIndicator">
+                                <span class="phone-conn-dot offline"></span>
+                                <span id="phoneConnText">No phone connected</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="phone-stats-row">
+                                <div class="phone-stat">
+                                    <div class="phone-stat-val" id="pStatPhones">0</div>
+                                    <div class="phone-stat-lbl">Phones</div>
+                                </div>
+                                <div class="phone-stat">
+                                    <div class="phone-stat-val" id="pStatCommands">0</div>
+                                    <div class="phone-stat-lbl">Commands</div>
+                                </div>
+                                <div class="phone-stat">
+                                    <div class="phone-stat-val" id="pStatAlerts">0</div>
+                                    <div class="phone-stat-lbl">Alerts Sent</div>
+                                </div>
+                                <div class="phone-stat">
+                                    <div class="phone-stat-val" id="pStatBridge">--</div>
+                                    <div class="phone-stat-lbl">Bridge Port</div>
+                                </div>
+                            </div>
+                            <div class="phone-bridge-status" id="phoneBridgeStatus">
+                                <div class="bridge-offline-msg">
+                                    <div style="font-size:32px;margin-bottom:8px">🔌</div>
+                                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px">Bridge Not Running</div>
+                                    <div style="font-size:12px;color:var(--text-secondary)">Start the bridge server to connect your phone.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Setup Instructions Card -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>⚡ Quick Setup</h3>
+                            <span class="badge badge-info">USB + ADB</span>
+                        </div>
+                        <div class="card-body" style="padding:16px">
+                            <div class="phone-steps">
+                                <div class="phone-step">
+                                    <div class="step-num">1</div>
+                                    <div>
+                                        <div class="step-title">Start the Bridge</div>
+                                        <div class="step-desc">Double-click <code>phone-bridge-start.bat</code> in the project folder</div>
+                                    </div>
+                                </div>
+                                <div class="phone-step">
+                                    <div class="step-num">2</div>
+                                    <div>
+                                        <div class="step-title">Connect Phone via USB</div>
+                                        <div class="step-desc">Enable USB Debugging on Android: Settings → Developer Options → USB Debugging</div>
+                                    </div>
+                                </div>
+                                <div class="phone-step">
+                                    <div class="step-num">3</div>
+                                    <div>
+                                        <div class="step-title">Open on Phone</div>
+                                        <div class="step-desc">Open Chrome on phone → navigate to <code>http://localhost:8765</code></div>
+                                    </div>
+                                </div>
+                                <div class="phone-step">
+                                    <div class="step-num">4</div>
+                                    <div>
+                                        <div class="step-title">Use the Chatbot</div>
+                                        <div class="step-desc">Type commands or use quick-action buttons on the phone interface</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Commands received + Chatbot preview -->
+                <div class="phone-lower-grid">
+                    <!-- Command Log -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>📟 Phone Command Log</h3>
+                            <button class="btn" onclick="document.getElementById('phoneCommandLog').innerHTML='<div style=\'padding:20px;color:var(--text-muted);text-align:center;font-size:13px\'>No commands yet</div>'">Clear</button>
+                        </div>
+                        <div class="card-body" style="padding:0">
+                            <div class="log-scroll" style="max-height:300px" id="phoneCommandLog">
+                                <div style="padding:20px;color:var(--text-muted);text-align:center;font-size:13px">No commands received yet. Connect your phone to start.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chatbot Commands Reference -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>💬 Command Reference</h3>
+                        </div>
+                        <div class="card-body" style="padding:12px">
+                            <div class="phone-cmd-list">
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">connect</code>
+                                    <span>Establish device link &amp; get status</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">status</code>
+                                    <span>Get threat level, anomalies, IPS state</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">stop hackers</code>
+                                    <span>Activate full IPS block mode</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">stop truck</code>
+                                    <span>Inject immobilizer into simulator</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">alerts on/off</code>
+                                    <span>Toggle real-time alert push</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">start/stop sim</code>
+                                    <span>Control CAN bus simulation</span>
+                                </div>
+                                <div class="phone-cmd-item">
+                                    <code class="phone-cmd-code">⏹ STOP button</code>
+                                    <span>One-tap emergency immobilizer (with confirm)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Safety Notice -->
+                <div class="card phone-safety-card">
+                    <div class="card-body" style="padding:16px">
+                        <div style="display:flex;align-items:flex-start;gap:14px">
+                            <div style="font-size:28px;flex-shrink:0">🔒</div>
+                            <div>
+                                <div style="font-weight:800;color:var(--accent-amber);font-size:13px;margin-bottom:4px">SAFETY NOTICE — SIMULATOR MODE</div>
+                                <div style="font-size:12px;color:var(--text-secondary);line-height:1.7">
+                                    All CAN commands from the phone are executed in the <strong style="color:var(--accent-cyan)">simulator only</strong>. No real vehicle hardware is addressed.
+                                    The "Stop Truck" command requires explicit two-step confirmation. Attack rate-limits and IPS thresholds remain active.
+                                    All commands are logged with timestamps for forensic audit.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ======== PAGE: LOGS ======== -->
+            <div class="page" id="page-logs">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                            </svg>
+                            Event Log
+                        </h3>
+                        <div class="btn-group">
+                            <button class="btn"
+                                onclick="document.getElementById('logTableBody').innerHTML=''">Clear</button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="padding:0">
+                        <div class="log-scroll" style="max-height:600px">
+                            <table class="log-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>IP Address</th>
+                                        <th>CAN ID</th>
+                                        <th>Type</th>
+                                        <th>Severity</th>
+                                        <th>Threat</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="dashboard/can_intrusion_detector.js"></script>
+    <script src="dashboard/can_simulator.js"></script>
+    <script src="ids-app.js"></script>
+</body>
+
+</html>

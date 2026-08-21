@@ -1,0 +1,18 @@
+{
+  "name": "can-ids-phone-bridge",
+  "version": "1.0.0",
+  "description": "WebSocket bridge server connecting Android phone chatbot to the CAN-IDS dashboard",
+  "main": "phone-bridge.js",
+  "scripts": {
+    "start": "node phone-bridge.js",
+    "bridge": "node phone-bridge.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "keywords": ["can-bus", "ids", "cybersecurity", "websocket", "phone-bridge"],
+  "license": "MIT"
+}
