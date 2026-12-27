@@ -1,0 +1,37 @@
+name: Static & Syntax Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Verify JS, Python & README
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check README has no merge conflict markers
+        run: python3 -c "from pathlib import Path; t = Path('README.md').read_text(encoding='utf-8'); assert '<<<<<<<' not in t and '>>>>>>>' not in t, 'Merge conflict markers found'"
+
+      - name: Validate JavaScript syntax
+        run: |
+          for f in ids-app.js phone-bridge.js replace_truck.js dashboard/app.js dashboard/can_intrusion_detector.js dashboard/can_simulator.js; do
+            node --check "$f"
+          done
+
+      - name: Validate Python syntax
+        run: python3 -m py_compile train_model.py

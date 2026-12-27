@@ -51,20 +51,17 @@
 ### Installation
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-username/cyber-truck-project.git
+   git clone https://github.com/sharanrenukeshbharmshetty/Can_intrusion_Detection.git
    ```
 2. Open the main application file in your browser:
    * **Main Entry:** `org_bd_test.html`
 
-<<<<<<< HEAD
 ### 🔐 Login Credentials
-Access the dashboard using the following default credentials:
+Access the dashboard (`cyber_login.html`) using the following default credentials:
 * **Username:** `admin`
 * **Password:** `cyber123`
 
 ---
-=======
->>>>>>> 8f7310631becd937a88cf7a763dd708a213bef21
 
 ## 📂 Project Structure
 
