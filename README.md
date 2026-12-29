@@ -1,5 +1,6 @@
 # CyberTruck CAN-IDS | Intrusion Detection System
 
+[![Static & Syntax Checks](https://github.com/sharanrenukeshbharmshetty/Can_intrusion_Detection/actions/workflows/ci.yml/badge.svg)](https://github.com/sharanrenukeshbharmshetty/Can_intrusion_Detection/actions/workflows/ci.yml)
 ![Project Banner](https://img.shields.io/badge/Status-Stable-success)
 ![Technology](https://img.shields.io/badge/Tech-Three.js%20%7C%20Vanilla%20JS-00d4ff)
 
@@ -67,13 +68,17 @@ Access the dashboard (`cyber_login.html`) using the following default credential
 
 ```text
 ├── dashboard/
+│   ├── app.js                     # Dashboard script logic
 │   ├── can_intrusion_detector.js  # IDS Logic & Anomaly detection
 │   └── can_simulator.js           # CAN Traffic & Attack generation
 ├── assets/                        # 3D models and textures
 ├── ids-app.js                     # Main application controller
 ├── ids-theme.css                  # Modern UI design system
 ├── org_bd_test.html               # Main Dashboard Entry Point
-└── cybersecurity_backgrounds.mp4  # Cinematic login background
+├── cyber_login.html               # Authentication screen
+├── car_model_viewer.html          # Standalone 3D truck viewer
+├── phone.html & phone-bridge.js   # Mobile telemetry bridge
+└── train_model.py                 # ML model training script
 ```
 
 ---
