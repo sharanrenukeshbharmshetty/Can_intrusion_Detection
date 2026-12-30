@@ -57,6 +57,13 @@
 2. Open the main application file in your browser:
    * **Main Entry:** `org_bd_test.html`
 
+### Available Entry Points & Scripts
+* `org_bd_test.html` — Main CAN-IDS dashboard entry point
+* `cyber_login.html` — Cyber login gate leading into the dashboard view
+* `car_model_viewer.html` — Standalone 3D truck visualizer
+* `phone.html` & `phone-bridge-start.bat` — Mobile bridge UI and launcher
+* `train_model.py` — Scikit-Learn `RandomForestClassifier` training script (loads CSV datasets from `archive/`)
+
 ### 🔐 Login Credentials
 Access the dashboard (`cyber_login.html`) using the following default credentials:
 * **Username:** `admin`
