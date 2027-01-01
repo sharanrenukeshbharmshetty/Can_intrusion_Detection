@@ -69,6 +69,11 @@ Access the dashboard (`cyber_login.html`) using the following default credential
 * **Username:** `admin`
 * **Password:** `cyber123`
 
+### 📱 Phone Bridge Setup (Optional)
+* **Requires:** Node.js `>=16.0.0` (uses the `ws` WebSocket package listed in `package.json`).
+* Run `phone-bridge-start.bat` on Windows (or `npm start`) to launch `phone-bridge.js` on TCP port `8765`.
+* Open `http://<PC_WIFI_IP>:8765` on your phone over the same WiFi network, or `http://localhost:8765` over USB when ADB port-forwarding is available.
+
 ---
 
 ## 📂 Project Structure
